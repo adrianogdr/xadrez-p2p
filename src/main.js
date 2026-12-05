@@ -14,6 +14,8 @@ import {
 } from './config.js'
 import { montarPayloadPix, svgQrPix } from './pix.js'
 import { gerarQrSvg } from './utils/qr.js'
+import { i18n, t } from './i18n.js'
+import { themeManager, themes } from './theme.js'
 
 // Estado global
 let modoAtual = null // 'solo' | 'local' | 'remoto'
@@ -120,6 +122,17 @@ const els = {
 
 // Inicialização
 async function init() {
+  // Inicializar i18n e theme primeiro
+  i18n.init()
+  themeManager.init()
+
+  // Criar e inserir seletores de tema e idioma no header
+  criarSeletoresTemaIdioma()
+
+  // Escutar mudanças de idioma/tema para re-renderizar UI dinâmica
+  i18n.subscribe(() => refreshUITexts())
+  themeManager.subscribe(() => refreshUITexts())
+
   await sons.carregarPreferencia()
   atualizarBtnSom()
   injetarEstilosTutorial()
@@ -140,12 +153,110 @@ async function init() {
   const urlParams = new URLSearchParams(location.search)
   const codigoUrl = urlParams.get('sala')
   if (codigoUrl) {
-    // Auto-selecionar modo remoto e preencher código
     selecionarModo('remoto')
     setTimeout(() => {
       $('aba-entrar').click()
       els.codigoEntrar.value = codigoUrl
     }, 100)
+  }
+
+  // Aplicar textos iniciais
+  refreshUITexts()
+}
+
+// Criar e inserir seletores de tema e idioma no header
+function criarSeletoresTemaIdioma() {
+  const container = document.getElementById('theme-language-selectors')
+  if (!container) return
+
+  // Seletor de Tema
+  const themeBtn = themeManager.createSelectorButton()
+  const themeDropdown = themeManager.createDropdown()
+  themeBtn.setAttribute('aria-controls', 'theme-dropdown')
+  themeDropdown.id = 'theme-dropdown'
+
+  // Seletor de Idioma
+  const langBtn = document.createElement('button')
+  langBtn.className = 'selector-btn'
+  langBtn.setAttribute('data-theme-selector', '')
+  langBtn.setAttribute('aria-haspopup', 'listbox')
+  langBtn.setAttribute('aria-label', t('idiomaLabel'))
+  langBtn.setAttribute('aria-controls', 'lang-dropdown')
+  const currentLang = i18n.getLanguage()
+  langBtn.innerHTML = `<span aria-hidden="true">${currentLang === 'pt' ? '🇧🇷' : '🇺🇸'}</span> <span data-i18n="${currentLang === 'pt' ? 'idiomaPt' : 'idiomaEn'}">${t(currentLang === 'pt' ? 'idiomaPt' : 'idiomaEn')}</span>`
+
+  const langDropdown = document.createElement('div')
+  langDropdown.id = 'lang-dropdown'
+  langDropdown.className = 'selector-dropdown oculto'
+  langDropdown.setAttribute('role', 'listbox')
+  langDropdown.setAttribute('aria-label', t('idiomaLabel'))
+  langDropdown.innerHTML = `
+    <button class="selector-item${currentLang === 'pt' ? ' active' : ''}" data-theme-item="pt" role="option" aria-selected="${currentLang === 'pt'}" aria-current="${currentLang === 'pt' ? 'true' : 'false'}">
+      <span aria-hidden="true">🇧🇷</span>
+      <span data-i18n="idiomaPt">${t('idiomaPt')}</span>
+    </button>
+    <button class="selector-item${currentLang === 'en' ? ' active' : ''}" data-theme-item="en" role="option" aria-selected="${currentLang === 'en'}" aria-current="${currentLang === 'en' ? 'true' : 'false'}">
+      <span aria-hidden="true">🇺🇸</span>
+      <span data-i18n="idiomaEn">${t('idiomaEn')}</span>
+    </button>
+  `
+
+  langBtn.setAttribute('aria-controls', 'lang-dropdown')
+
+  // Adicionar event listeners para o dropdown de idioma (usar delegation do themeManager)
+  // O themeManager já trata cliques em [data-theme-item] e [data-theme-selector]
+
+  // Inserir no container
+  container.append(themeBtn, themeDropdown, langBtn, langDropdown)
+
+  // Handler para seleção de idioma
+  langDropdown.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-theme-item]')
+    if (item) {
+      const lang = item.getAttribute('data-theme-item')
+      if (lang && i18n.setLanguage(lang)) {
+        themeManager.closeAllDropdowns()
+        // Atualizar botão de idioma
+        langBtn.innerHTML = `<span aria-hidden="true">${lang === 'pt' ? '🇧🇷' : '🇺🇸'}</span> <span data-i18n="${lang === 'pt' ? 'idiomaPt' : 'idiomaEn'}">${t(lang === 'pt' ? 'idiomaPt' : 'idiomaEn')}</span>`
+        // Atualizar itens ativos
+        langDropdown.querySelectorAll('[data-theme-item]').forEach(i => {
+          i.classList.toggle('active', i.getAttribute('data-theme-item') === lang)
+          i.setAttribute('aria-selected', i.getAttribute('data-theme-item') === lang ? 'true' : 'false')
+          i.setAttribute('aria-current', i.getAttribute('data-theme-item') === lang ? 'true' : 'false')
+        })
+      }
+    }
+  })
+}
+function refreshUITexts() {
+  // Re-aplicar traduções em elementos dinâmicos
+  i18n.applyLanguage()
+
+  // Atualizar textos que são definidos via JS
+  atualizarDicaNivel()
+  atualizarStatusPartida()
+  atualizarJogadores()
+  atualizarControlesIA()
+  atualizarTutorialUI()
+  atualizarModais()
+
+  // Atualizar dica do nível IA
+  if (els.nivelIa && els.dicaNivel) {
+    const v = parseInt(els.nivelIa.value, 10)
+    const nivel = NIVEIS_IA[v - 1]
+    if (nivel) {
+      els.dicaNivel.textContent = t('eloEstimado', { elo: nivel.elo, nome: t(`licao${nivel.nome.replace(/\s+/g, '')}Titulo`) || nivel.nome })
+    }
+  }
+}
+
+function atualizarDicaNivel() {
+  if (!els.nivelIa || !els.dicaNivel) return
+  const v = parseInt(els.nivelIa.value, 10)
+  const nivel = NIVEIS_IA[v - 1]
+  if (nivel) {
+    // Usar chave de tradução aproximada
+    els.dicaNivel.textContent = `${t('eloEstimado', { elo: nivel.elo, nome: nivel.nome })}`
   }
 }
 
@@ -161,8 +272,7 @@ function ligarEventosEntrada() {
   els.nivelIa.addEventListener('input', () => {
     const v = parseInt(els.nivelIa.value, 10)
     els.nivelIaValor.textContent = v
-    const nivel = NIVEIS_IA[v - 1]
-    els.dicaNivel.textContent = `Elo ~${nivel.elo} — ${nivel.nome}`
+    atualizarDicaNivel()
   })
 
   // Botões iniciar
@@ -209,7 +319,7 @@ async function iniciarModoSolo() {
   const corHumano = corBrancas ? 'w' : 'b'
 
   await trocarTela('jogo')
-  els.modoAtual.textContent = 'Solo vs IA'
+  els.modoAtual.textContent = t('modoSolo')
   els.modoAtual.className = 'badge-modo modo-solo'
 
   motorJogo = new ModoSolo({ nivel, corHumano })
@@ -219,7 +329,7 @@ async function iniciarModoSolo() {
 
 async function iniciarModoLocal() {
   await trocarTela('jogo')
-  els.modoAtual.textContent = 'PvP Local'
+  els.modoAtual.textContent = t('modoLocal')
   els.modoAtual.className = 'badge-modo modo-local'
 
   motorJogo = new ModoLocal()
@@ -229,28 +339,27 @@ async function iniciarModoLocal() {
 
 async function iniciarModoRemoto(souCriador) {
   const nome = souCriador ? els.nomeRemoto.value.trim() : els.nomeEntrar.value.trim()
-  if (!nome) { toast('Digite seu nome', 'aviso'); return }
+  if (!nome) { toast(t('nomeObrigatorio'), 'aviso'); return }
 
   const codigo = souCriador
     ? normalizarCodigo(els.codigoSala.value) || gerarCodigo()
     : extrairCodigo(els.codigoEntrar.value)
 
   if (!codigo || codigo.length < 4) {
-    toast(souCriador ? 'Código inválido (mín 4 chars)' : 'Digite um código ou link válido', 'aviso')
+    toast(souCriador ? t('codigoInvalido') : t('codigoOuLinkInvalido'), 'aviso')
     return
   }
 
   const corBrancas = souCriador ? els.corBrancasRemoto.checked : true
-  // Quem entra não escolhe cor - o criador define
 
   els.statusConexao.classList.remove('oculto', 'erro', 'sucesso')
-  els.statusConexao.textContent = souCriador ? 'Criando sala...' : 'Conectando à sala...'
+  els.statusConexao.textContent = souCriador ? t('criandoSala') : t('conectandoSala')
   els.btnCriarSala.disabled = true
   els.btnEntrarSala.disabled = true
 
   try {
     await trocarTela('jogo')
-    els.modoAtual.textContent = 'PvP Remoto'
+    els.modoAtual.textContent = t('modoRemoto')
     els.modoAtual.className = 'badge-modo modo-remoto'
 
     motorJogo = new ModoRemoto({
@@ -266,18 +375,18 @@ async function iniciarModoRemoto(souCriador) {
 
     els.statusConexao.classList.add('sucesso')
     els.statusConexao.innerHTML = `
-      Sala criada! Compartilhe o link:<br>
+      ${t('salaCriada')}<br>
       <input type="text" value="${link}" readonly id="link-compartilhar" style="width:100%;margin-top:8px;padding:8px;">
-      <button class="btn btn-pequeno" onclick="copiarLink()">Copiar Link</button>
+      <button class="btn btn-pequeno" onclick="copiarLink()">${t('copiarLink')}</button>
     `
     window.copiarLink = () => {
       navigator.clipboard.writeText(link)
-      toast('Link copiado!', 'sucesso')
+      toast(t('linkCopiado'), 'sucesso')
     }
   } catch (err) {
     els.statusConexao.classList.add('erro')
-    els.statusConexao.textContent = `Erro: ${err.message}`
-    toast(`Erro ao conectar: ${err.message}`, 'erro')
+    els.statusConexao.textContent = t('erroConectar', { msg: err.message })
+    toast(t('erroConectar', { msg: err.message }), 'erro')
     await trocarTela('entrada')
   } finally {
     els.btnCriarSala.disabled = false
@@ -331,7 +440,6 @@ async function trocarTela(tela) {
     els.telaEntrada.classList.remove('ativa')
     els.telaJogo.classList.remove('oculto')
     els.telaJogo.classList.add('ativa')
-    // Inicializar tabuleiro se ainda não existe
     if (!boardRenderer) {
       initBoard()
     }
@@ -344,14 +452,12 @@ async function trocarTela(tela) {
 }
 
 function initBoard() {
-  // Engine base para o renderer (será substituída pelo modo ativo)
   const engineBase = new ChessEngine()
   boardRenderer = new BoardRenderer(els.tabuleiroContainer, engineBase, {
     onLance: (origem, destino, promocao) => onLanceTabuleiro(origem, destino, promocao),
     onPromocao: (origem, destino, cor, callback) => promocaoModal.mostrar(origem, destino, cor, callback)
   })
 
-  // Orientação inicial baseada no modo
   if (modoAtual === 'solo' && motorJogo) {
     boardRenderer.setOrientacao(motorJogo.corHumano)
   } else if (modoAtual === 'remoto' && motorJogo) {
@@ -372,14 +478,14 @@ function onLanceTabuleiro(origem, destino, promocao) {
     if (motorJogo.ehMinhaVez) {
       motorJogo.tentarLance(origem, destino, promocao)
     } else {
-      toast('Não é sua vez', 'aviso')
+      toast(t('naoSuaVez'), 'aviso')
       boardRenderer.aoLanceFeito({ from: origem, to: destino }, motorJogo.engine.fen)
     }
   }
 }
 
 function onPromocaoEscolhida(peca) {
-  // O callback já foi tratado no boardRenderer via onLance
+  // Callback tratado no boardRenderer
 }
 
 function onNovaPartida(estado) {
@@ -415,20 +521,20 @@ function onFimDeJogo(info) {
   let msg = ''
   let tipoToast = 'info'
   if (info.tipo === 'xeque-mate') {
-    msg = `Xeque-mate! ${info.vencedor} venceu.`
-    tipoToast = info.vencedor === 'Você' ? 'sucesso' : 'erro'
+    msg = t('xequeMate', { vencedor: info.vencedor })
+    tipoToast = info.vencedor === t('voce') ? 'sucesso' : 'erro'
     sons.tocar('gameEnd')
   } else if (info.tipo === 'afogamento') {
-    msg = 'Afogamento! Empate.'
+    msg = t('afogamento')
     tipoToast = 'aviso'
     sons.tocar('gameEnd')
   } else if (info.tipo === 'empate') {
-    msg = 'Empate!'
+    msg = t('empate')
     tipoToast = 'aviso'
     sons.tocar('gameEnd')
   } else if (info.tipo === 'desistencia') {
-    msg = `${info.vencedor} venceu por desistência.`
-    tipoToast = info.vencedor === 'Você' ? 'sucesso' : 'erro'
+    msg = t('desistencia', { vencedor: info.vencedor })
+    tipoToast = info.vencedor === t('voce') ? 'sucesso' : 'erro'
     sons.tocar('gameEnd')
   }
 
@@ -440,14 +546,30 @@ function onFimDeJogo(info) {
 function atualizarUI(estado) {
   if (!estado) return
 
-  const turno = estado.turno === 'w' ? 'Brancas' : 'Pretas'
-  let status = `Vez das ${turno}`
+  atualizarStatusPartida(estado)
+}
 
-  if (estado.emXeque) status += ' — XEQUE!'
-  if (estado.fimDeJogo) status = 'Fim de jogo'
+function atualizarStatusPartida(estado = null) {
+  const engine = motorJogo?.engine
+  if (!engine && !estado) return
+
+  const currentEngine = estado || engine
+  const turno = currentEngine.turno === 'w' ? t('vezDasBrancas') : t('vezDasPretas')
+  let status = `${t('statusAguardando').replace('Aguardando...', '')}${turno}` // fallback
+
+  if (modoAtual === 'solo' && motorJogo) {
+    status = engine.turno === motorJogo.corHumano ? t('statusSuaVez') : `${t('vezDasBrancas').replace('Vez das Brancas', engine.turno === 'w' ? 'Brancas' : 'Pretas')}`
+  } else if (modoAtual === 'remoto' && motorJogo) {
+    status = engine.turno === motorJogo.minhaCor ? t('statusSuaVez') : t('statusVezAdversario')
+  } else {
+    status = engine.turno === 'w' ? t('vezDasBrancas') : t('vezDasPretas')
+  }
+
+  if (currentEngine.emXeque) status += ` — ${t('statusXeque')}`
+  if (currentEngine.fimDeJogo) status = t('statusFimDeJogo')
 
   els.statusPartida.textContent = status
-  els.statusPartida.className = 'status-partida' + (estado.emXeque ? ' xeque' : '') + (estado.fimDeJogo ? ' fim' : '')
+  els.statusPartida.className = 'status-partida' + (currentEngine.emXeque ? ' xeque' : '') + (currentEngine.fimDeJogo ? ' fim' : '')
 }
 
 function atualizarHistorico() {
@@ -492,18 +614,18 @@ function atualizarCapturadas() {
 
 function atualizarJogadores() {
   if (modoAtual === 'solo' && motorJogo) {
-    els.jogadorBrancas.querySelector('.jogador-nome').textContent = motorJogo.corHumano === 'w' ? 'Você' : 'IA'
-    els.jogadorPretas.querySelector('.jogador-nome').textContent = motorJogo.corHumano === 'b' ? 'Você' : 'IA'
+    els.jogadorBrancas.querySelector('.jogador-nome').textContent = motorJogo.corHumano === 'w' ? t('voce') : t('ia')
+    els.jogadorPretas.querySelector('.jogador-nome').textContent = motorJogo.corHumano === 'b' ? t('voce') : t('ia')
 
     els.jogadorBrancas.classList.toggle('vez', motorJogo.engine.turno === 'w')
     els.jogadorPretas.classList.toggle('vez', motorJogo.engine.turno === 'b')
   } else if (modoAtual === 'remoto' && motorJogo) {
     if (motorJogo.minhaCor === 'w') {
-      els.jogadorBrancas.querySelector('.jogador-nome').textContent = 'Você'
-      els.jogadorPretas.querySelector('.jogador-nome').textContent = motorJogo.adversario?.nome || 'Adversário'
+      els.jogadorBrancas.querySelector('.jogador-nome').textContent = t('voce')
+      els.jogadorPretas.querySelector('.jogador-nome').textContent = motorJogo.adversario?.nome || t('adversario')
     } else {
-      els.jogadorBrancas.querySelector('.jogador-nome').textContent = motorJogo.adversario?.nome || 'Adversário'
-      els.jogadorPretas.querySelector('.jogador-nome').textContent = 'Você'
+      els.jogadorBrancas.querySelector('.jogador-nome').textContent = motorJogo.adversario?.nome || t('adversario')
+      els.jogadorPretas.querySelector('.jogador-nome').textContent = t('voce')
     }
     els.jogadorBrancas.classList.toggle('vez', motorJogo.engine.turno === 'w')
     els.jogadorPretas.classList.toggle('vez', motorJogo.engine.turno === 'b')
@@ -520,7 +642,7 @@ function atualizarJogadores() {
 function onIaComecou() {
   els.controlesIa.classList.remove('oculto')
   els.barraPensamento.style.width = '0%'
-  els.pensamentoDetalhe.textContent = 'IA pensando...'
+  atualizarControlesIA()
 }
 
 function onIaPensando(info) {
@@ -528,23 +650,36 @@ function onIaPensando(info) {
   const cfg = NIVEIS_IA[nivel - 1]
   const progresso = Math.min(100, (info.depth / cfg.depth) * 100)
   els.barraPensamento.style.width = `${progresso}%`
-  els.pensamentoDetalhe.textContent = `Profundidade ${info.depth} • Avaliação: ${info.score > 0 ? '+' : ''}${info.score.toFixed(2)}`
+  atualizarControlesIA(info)
 }
 
 function onIaErro(msg) {
   els.controlesIa.classList.add('oculto')
-  toast(`Erro na IA: ${msg}`, 'erro')
+  toast(t('iaErro', { msg }), 'erro')
 }
 
 function onTurnoHumano() {
   els.controlesIa.classList.add('oculto')
 }
 
+function atualizarControlesIA(info = null) {
+  if (!els.pensamentoDetalhe) return
+  if (info) {
+    const nivel = motorJogo.nivelIA
+    const cfg = NIVEIS_IA[nivel - 1]
+    const progresso = Math.min(100, (info.depth / cfg.depth) * 100)
+    els.barraPensamento.style.width = `${progresso}%`
+    els.pensamentoDetalhe.textContent = t('profundidade', { depth: info.depth, score: info.score >= 0 ? '+' + info.score.toFixed(2) : info.score.toFixed(2) })
+  } else {
+    els.pensamentoDetalhe.textContent = t('iaPensando')
+  }
+}
+
 // ==================== CALLBACKS REMOTO ====================
 
 function onRemotoConectado(info) {
   els.statusConexao.classList.add('sucesso')
-  els.statusConexao.innerHTML = `Conectado! Sala: <strong>${formatarCodigo(info.codigo)}</strong>`
+  els.statusConexao.innerHTML = `${t('salaCriada').replace('Sala criada! Compartilhe o link:', '')} ${t('statusAguardando').replace('Aguardando...', '')} <strong>${formatarCodigo(info.codigo)}</strong>`
   linkSalaAtual = info.link
 }
 
@@ -552,15 +687,15 @@ function onCorAtribuida(cor, cores) {
   motorJogo.minhaCor = cor
   boardRenderer.setOrientacao(cor)
   atualizarJogadores()
-  els.statusPartida.textContent = cor === 'w' ? 'Sua vez (Brancas)' : 'Aguardando adversário... (Pretas)'
+  els.statusPartida.textContent = cor === 'w' ? t('suaVezBrancas') : t('aguardandoAdversario')
 }
 
 function onJogoIniciado() {
   els.statusConexao.classList.add('oculto')
   if (motorJogo.minhaCor === 'w') {
-    els.statusPartida.textContent = 'Sua vez!'
+    els.statusPartida.textContent = t('statusSuaVez')
   } else {
-    els.statusPartida.textContent = 'Vez do adversário...'
+    els.statusPartida.textContent = t('statusVezAdversario')
   }
 }
 
@@ -582,11 +717,11 @@ function onJogoAtualizado(estado) {
 }
 
 function onLanceAdversario(lance) {
-  toast(`${motorJogo.adversario?.nome || 'Adversário'}: ${lance.san}`, 'info')
+  toast(`${motorJogo.adversario?.nome || t('adversario')}: ${lance.san}`, 'info')
 }
 
 function onPedidoEmpate() {
-  mostrarModal('Empate oferecido', 'O adversário ofereceu empate. Aceita?', async () => {
+  mostrarModal(t('empateOferecido'), t('oponenteOfereceuEmpate'), async () => {
     await motorJogo.aceitarEmpate()
   }, () => {
     motorJogo.recusarEmpate()
@@ -594,22 +729,22 @@ function onPedidoEmpate() {
 }
 
 function onEmpateAceito() {
-  toast('Empate aceito!', 'sucesso')
+  toast(t('empateAceito'), 'sucesso')
 }
 
 function onEmpateRecusado() {
-  toast('Empate recusado', 'aviso')
+  toast(t('empateRecusado'), 'aviso')
 }
 
 function onAdversarioDesistiu() {
-  toast('Adversário desistiu. Você venceu!', 'sucesso')
+  toast(t('adversarioDesistiu'), 'sucesso')
 }
 
 function onPedidoRematch() {
-  mostrarModal('Revanche', 'O adversário quer jogar novamente. Aceita?', async () => {
+  mostrarModal(t('revanche'), t('revancheOferecida'), async () => {
     await motorJogo.aceitarRematch()
   }, () => {
-    toast('Revanche recusada', 'aviso')
+    toast(t('revancheRecusada'), 'aviso')
   })
 }
 
@@ -622,36 +757,36 @@ function onRematchAceito() {
   atualizarUI(motorJogo.engine.serializar())
   atualizarHistorico()
   atualizarCapturadas()
-  toast('Nova partida iniciada!', 'sucesso')
+  toast(t('novaPartidaIniciada'), 'sucesso')
 }
 
 function onChat(msg, de, proprio) {
   if (!els.chatArea.classList.contains('oculto')) {
     const div = document.createElement('div')
     div.className = `chat-msg ${proprio ? 'proprio' : ''}`
-    div.innerHTML = `<strong>${proprio ? 'Você' : (motorJogo.adversario?.nome || 'Adversário')}:</strong> ${escapeHtml(msg)}`
+    div.innerHTML = `<strong>${proprio ? t('voce') : (motorJogo.adversario?.nome || t('adversario'))}:</strong> ${escapeHtml(msg)}`
     els.chatMensagens.appendChild(div)
     els.chatMensagens.scrollTop = els.chatMensagens.scrollHeight
   }
 }
 
 function onAdversarioSaiu() {
-  toast('Adversário saiu da sala', 'aviso')
-  els.statusPartida.textContent = 'Adversário desconectado'
+  toast(t('adversarioSaiu'), 'aviso')
+  els.statusPartida.textContent = t('adversarioSaiu')
   motorJogo = null
   setTimeout(() => trocarTela('entrada'), 3000)
 }
 
 function onFalhaConexao(detalhe) {
-  toast(`Falha de conexão com ${detalhe.nome || 'adversário'}`, 'erro')
+  toast(t('falhaConexao', { nome: detalhe.nome || t('adversario') }), 'erro')
 }
 
 function onRelayFalhou() {
-  toast('Servidor de sinalização indisponível. Reconectando...', 'erro')
+  toast(t('relayIndisponivel'), 'erro')
 }
 
 function onErro(msg) {
-  toast(`Erro: ${msg}`, 'erro')
+  toast(t('erroGenerico', { msg }), 'erro')
 }
 
 function onSaiu() {
@@ -695,7 +830,7 @@ function ligarEventosJogo() {
 
 function atualizarBtnSom() {
   els.btnSom.textContent = somHabilitado ? '🔊' : '🔇'
-  els.btnSom.title = somHabilitado ? 'Desativar som' : 'Ativar som'
+  els.btnSom.title = somHabilitado ? t('som') : t('som')
 }
 
 function tocarSomLance(estado) {
@@ -720,9 +855,8 @@ function ligarEventosCompartilhar() {
   els.btnFecharCompartilhar.addEventListener('click', fecharModalCompartilhar)
   els.btnCopiarLink.addEventListener('click', () => {
     navigator.clipboard.writeText(els.compartilharLink.value)
-    toast('Link copiado!', 'sucesso')
+    toast(t('linkCopiado'), 'sucesso')
   })
-  // Fechar clicando fora
   els.modalCompartilhar.addEventListener('click', (e) => {
     if (e.target === els.modalCompartilhar) fecharModalCompartilhar()
   })
@@ -730,8 +864,7 @@ function ligarEventosCompartilhar() {
 
 function abrirModalCompartilhar() {
   if (!linkSalaAtual) {
-    // Gerar link se não tiver (modo solo/local não têm link)
-    toast('Link disponível apenas no modo remoto', 'aviso')
+    toast(t('modoRemoto') + ' ' + t('aviso'), 'aviso')
     return
   }
 
@@ -761,7 +894,7 @@ function ligarEventosApoio() {
 
   els.btnCopiarPixEntrada.addEventListener('click', () => {
     navigator.clipboard.writeText(els.pixCodigoEntrada.value)
-    toast('Código Pix copiado!', 'sucesso')
+    toast(t('pixCopiado'), 'sucesso')
   })
 }
 
@@ -821,15 +954,17 @@ function fecharTutorial() {
 }
 
 function atualizarTutorialUI(ui) {
-  document.querySelector('.tutorial-cabecalho h2').textContent = ui.titulo
+  const titleEl = document.querySelector('.tutorial-cabecalho h2')
+  if (titleEl) titleEl.textContent = t('tutorialTitulo')
+
   els.tutorialConteudo.innerHTML = `
     <h3>${ui.passoTitulo}</h3>
     <p>${ui.explicacao}</p>
-    <div class="tutorial-progresso">Passo ${ui.numero} de ${ui.total}</div>
+    <div class="tutorial-progresso">${t('passoDe', { atual: ui.numero, total: ui.total })}</div>
   `
   els.tutorialAnterior.disabled = !ui.temAnterior
   els.tutorialProximo.disabled = !ui.temProximo
-  els.tutorialProximo.textContent = ui.modoPratica ? 'Verificar' : (ui.temProximo ? 'Próximo ▶' : 'Concluir')
+  els.tutorialProximo.textContent = ui.modoPratica ? t('verificar') : (ui.temProximo ? t('proximo') : t('concluir'))
 }
 
 // ==================== MODAL GENÉRICO ====================
@@ -874,5 +1009,5 @@ function escapeHtml(str) {
   return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 }
 
-// Iniciar
+// Inicializar
 init()
