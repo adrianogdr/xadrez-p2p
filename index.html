@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xadrez P2P — Solo, Local e Remoto</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg">
+</head>
+<body>
+  <div id="app">
+    <!-- Tela de entrada / seleção de modo -->
+    <section id="tela-entrada" class="tela ativa">
+      <header class="entrada-cabecalho">
+        <h1>♟️ Xadrez P2P</h1>
+        <p class="subtitulo">Jogue solo contra IA, local ou online P2P</p>
+      </header>
+
+      <div class="modos-grid">
+        <button class="modo-card" data-modo="solo" aria-label="Solo contra IA">
+          <span class="modo-icone">🤖</span>
+          <h2>Solo vs IA</h2>
+          <p>Stockfish no navegador — 20 níveis de dificuldade</p>
+          <span class="badge">Offline</span>
+        </button>
+
+        <button class="modo-card" data-modo="local" aria-label="Dois jogadores no mesmo computador">
+          <span class="modo-icone">👥</span>
+          <h2>PvP Local</h2>
+          <p>Dois jogadores, mesmo tabuleiro (hotseat)</p>
+          <span class="badge">Offline</span>
+        </button>
+
+        <button class="modo-card" data-modo="remoto" aria-label="Jogar online com outra pessoa">
+          <span class="modo-icone">🌐</span>
+          <h2>PvP Remoto</h2>
+          <p>WebRTC P2P — link de convite, sem servidor de jogo</p>
+          <span class="badge">Online</span>
+        </button>
+      </div>
+
+      <!-- Configurações do modo Solo -->
+      <div id="painel-solo" class="painel-modo oculto">
+        <h3>Configurar Partida Solo</h3>
+        <div class="campo">
+          <label for="nivel-ia">Nível da IA (1–20)</label>
+          <input type="range" id="nivel-ia" min="1" max="20" value="10">
+          <span id="nivel-ia-valor">10</span>
+          <p class="dica-nivel" id="dica-nivel">Elo ~1600 — Intermediário</p>
+        </div>
+        <div class="campo">
+          <label>
+            <input type="checkbox" id="cor-brancas" checked> Jogar com as brancas
+          </label>
+        </div>
+        <button class="btn btn-primario" id="btn-iniciar-solo">Iniciar Partida</button>
+      </div>
+
+      <!-- Configurações do modo Local -->
+      <div id="painel-local" class="painel-modo oculto">
+        <h3>PvP Local (Hotseat)</h3>
+        <p class="descricao">Vocês alternam lances no mesmo tabuleiro. Clique para começar.</p>
+        <button class="btn btn-primario" id="btn-iniciar-local">Começar Partida</button>
+      </div>
+
+      <!-- Configurações do modo Remoto -->
+      <div id="painel-remoto" class="painel-modo oculto">
+        <h3>PvP Remoto — WebRTC P2P</h3>
+        <div class="abas-remoto">
+          <button class="aba ativa" data-aba="criar">Criar Sala</button>
+          <button class="aba" data-aba="entrar">Entrar na Sala</button>
+        </div>
+
+        <div id="aba-criar" class="conteudo-aba ativo">
+          <div class="campo">
+            <label for="nome-remoto">Seu nome</label>
+            <input type="text" id="nome-remoto" placeholder="Seu nome" maxlength="20">
+          </div>
+          <div class="campo">
+            <label for="codigo-sala">Código da sala (opcional)</label>
+            <input type="text" id="codigo-sala" placeholder="Deixe vazio para gerar" maxlength="8">
+            <small>Ex: A3F9-K7B2</small>
+          </div>
+          <div class="campo">
+            <label>
+              <input type="checkbox" id="cor-brancas-remoto" checked> Jogar com as brancas
+            </label>
+          </div>
+          <button class="btn btn-primario" id="btn-criar-sala">Criar e Compartilhar Link</button>
+        </div>
+
+        <div id="aba-entrar" class="conteudo-aba oculto">
+          <div class="campo">
+            <label for="nome-entrar">Seu nome</label>
+            <input type="text" id="nome-entrar" placeholder="Seu nome" maxlength="20">
+          </div>
+          <div class="campo">
+            <label for="codigo-entrar">Código ou link da sala</label>
+            <input type="text" id="codigo-entrar" placeholder="Cole o código ou link aqui">
+          </div>
+          <button class="btn btn-primario" id="btn-entrar-sala">Entrar na Sala</button>
+        </div>
+
+        <div id="status-conexao" class="status-conexao oculto"></div>
+      </div>
+
+      <!-- Botão Tutorial -->
+      <button class="btn btn-secundario btn-tutorial" id="btn-tutorial">📚 Tutorial Interativo</button>
+
+      <!-- Apoio via Pix (aparece se configurado) -->
+      <div id="card-apoio" class="card-apoio oculto">
+        <button class="btn-fechar-apoio" id="btn-fechar-apoio" aria-label="Fechar apoio">×</button>
+        <h3>☕ Apoie o projeto</h3>
+        <p>Se você gosta do Xadrez P2P, considere um café via Pix:</p>
+        <div id="pix-qr-entrada" class="pix-qr"></div>
+        <div class="pix-copia-cola">
+          <label>Copia e cola (BR Code):</label>
+          <div class="pix-input-group">
+            <input type="text" id="pix-codigo-entrada" readonly aria-label="Código Pix">
+            <button class="btn btn-pequeno" id="btn-copiar-pix-entrada" aria-label="Copiar código Pix">📋 Copiar</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-secundario btn-apoiar" id="btn-apoiar">☕ Apoiar</button>
+    </section>
+
+    <!-- Tela do Jogo -->
+    <section id="tela-jogo" class="tela oculto">
+      <header class="jogo-cabecalho">
+        <div class="info-partida">
+          <span id="modo-atual" class="badge-modo"></span>
+          <span id="status-partida" class="status-partida">Aguardando...</span>
+        </div>
+        <div class="controles-topo">
+          <button class="btn-icon" id="btn-compartilhar" title="Compartilhar sala (QR Code)" aria-label="Compartilhar">🔗</button>
+          <button class="btn-icon" id="btn-som" title="Alternar som" aria-label="Som">🔊</button>
+          <button class="btn-icon" id="btn-ajuda" title="Ajuda / Regras" aria-label="Ajuda">❓</button>
+          <button class="btn-icon btn-perigo" id="btn-sair" title="Sair para o menu" aria-label="Sair">✕</button>
+        </div>
+      </header>
+
+      <main class="jogo-principal">
+        <!-- Tabuleiro -->
+        <section class="tabuleiro-area">
+          <div id="tabuleiro" class="tabuleiro" role="grid" aria-label="Tabuleiro de xadrez"></div>
+          <div id="promocao-modal" class="promocao-modal oculto" role="dialog" aria-label="Promoção de peão">
+            <div class="promocao-opcoes"></div>
+          </div>
+        </section>
+
+        <!-- Painel lateral -->
+        <aside class="painel-lateral">
+          <!-- Jogadores -->
+          <div class="jogadores-info">
+            <div class="jogador" id="jogador-brancas" data-cor="w">
+              <span class="jogador-nome">Brancas</span>
+              <span class="jogador-tempo" id="tempo-brancas">—</span>
+            </div>
+            <div class="jogador" id="jogador-pretas" data-cor="b">
+              <span class="jogador-nome">Pretas</span>
+              <span class="jogador-tempo" id="tempo-pretas">—</span>
+            </div>
+          </div>
+
+          <!-- Histórico de lances -->
+          <div class="historico-area">
+            <h3>Lances</h3>
+            <div id="historico" class="historico" aria-live="polite"></div>
+          </div>
+
+          <!-- Capturadas -->
+          <div class="capturadas-area">
+            <div class="capturadas-linha">
+              <span class="capturadas-label">Capturadas ♟</span>
+              <span id="capturadas-brancas" class="curtas"></span>
+            </div>
+            <div class="capturadas-linha">
+              <span class="capturadas-label">Capturadas ♟</span>
+              <span id="capturadas-pretas" class="curtas"></span>
+            </div>
+          </div>
+
+          <!-- Controles de IA (solo) -->
+          <div id="controles-ia" class="controles-ia oculto">
+            <h3>IA Pensando...</h3>
+            <div class="barra-pensamento">
+              <div class="barra-preenchimento" id="barra-pensamento"></div>
+            </div>
+            <p class="pensamento-detalhe" id="pensamento-detalhe">Avaliando posição...</p>
+          </div>
+
+          <!-- Chat simples (remoto) -->
+          <div id="chat-area" class="chat-area oculto">
+            <h3>Chat</h3>
+            <div id="chat-mensagens" class="chat-mensagens"></div>
+            <form id="chat-form" class="chat-form">
+              <input type="text" id="chat-input" placeholder="Mensagem..." maxlength="120" autocomplete="off">
+              <button type="submit" class="btn btn-pequeno">Enviar</button>
+            </form>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- Overlay do Tutorial -->
+    <section id="tutorial-overlay" class="tutorial-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="tutorial-titulo">
+      <div class="tutorial-modal">
+        <header class="tutorial-cabecalho">
+          <h2 id="tutorial-titulo">Tutorial de Xadrez</h2>
+          <button class="btn-fechar" id="btn-fechar-tutorial" aria-label="Fechar tutorial">×</button>
+        </header>
+        <div class="tutorial-corpo">
+          <nav class="tutorial-listas">
+            <button class="tutorial-lista-btn ativa" data-licao="basico">🎯 Básico — Movimentos</button>
+            <button class="tutorial-lista-btn" data-licao="especiais">⭐ Lances Especiais</button>
+            <button class="tutorial-lista-btn" data-licao="xeque">🛡️ Xeque e Xeque-mate</button>
+            <button class="tutorial-lista-btn" data-licao="estrategia">🧠 Conceitos Básicos</button>
+            <button class="tutorial-lista-btn" data-licao="pratica">🎮 Prática Guiada</button>
+          </nav>
+          <div class="tutorial-conteudo" id="tutorial-conteudo"></div>
+        </div>
+        <footer class="tutorial-rodape">
+          <button class="btn btn-secundario" id="tutorial-anterior" disabled>◀ Anterior</button>
+          <button class="btn btn-primario" id="tutorial-proximo">Próximo ▶</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Modal genérico -->
+    <div id="modal-generico" class="modal-generico oculto" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-conteudo">
+        <h3 id="modal-titulo"></h3>
+        <p id="modal-texto"></p>
+        <div class="modal-acoes">
+          <button class="btn btn-secundario" id="modal-cancelar">Cancelar</button>
+          <button class="btn btn-primario" id="modal-confirmar">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Compartilhar (QR Code) -->
+    <div id="modal-compartilhar" class="modal-compartilhar oculto" role="dialog" aria-modal="true" aria-labelledby="compartilhar-titulo">
+      <div class="modal-conteudo modal-compartilhar-conteudo">
+        <header class="modal-cabecalho">
+          <h3 id="compartilhar-titulo">Compartilhar Sala</h3>
+          <button class="btn-fechar" id="btn-fechar-compartilhar" aria-label="Fechar">×</button>
+        </header>
+        <div class="compartilhar-corpo">
+          <div id="compartilhar-qr" class="compartilhar-qr"></div>
+          <p class="compartilhar-dica">Escaneie o QR Code ou copie o link:</p>
+          <div class="compartilhar-input-group">
+            <input type="text" id="compartilhar-link" readonly aria-label="Link da sala">
+            <button class="btn btn-primario" id="btn-copiar-link">📋 Copiar Link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
