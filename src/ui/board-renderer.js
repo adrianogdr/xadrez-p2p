@@ -22,9 +22,12 @@ const PECAS_SVG = {
 }
 
 export class BoardRenderer {
+  static contador = 0
+
   constructor(container, engine, opcoes = {}) {
     this.container = container
     this.engine = engine
+    this.uid = ++BoardRenderer.contador
     this.orientacao = opcoes.orientacao || 'w' // 'w' = brancas embaixo
     this.tamanhoCasa = 56
     this.margem = 24 // espaço para coordenadas
@@ -85,6 +88,17 @@ export class BoardRenderer {
       this.grupoArrastando
     )
 
+    // Só as casas recebem clique: peças, destaques e coordenadas são visuais.
+    // Sem isso, o clique na peça (ou na casa de destino destacada) não chega ao tabuleiro.
+    ;[
+      this.grupoCoordenadas,
+      this.grupoDestaques,
+      this.grupoPecas,
+      this.grupoUltimoLance,
+      this.grupoXeque,
+      this.grupoArrastando
+    ].forEach((grupo) => { grupo.style.pointerEvents = 'none' })
+
     this.container.appendChild(this.svg)
     this.#desenharCasas()
     this.#desenharCoordenadas()
@@ -99,7 +113,7 @@ export class BoardRenderer {
   #criarDefs() {
     // Gradiente casas claras
     const gradClara = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient')
-    gradClara.setAttribute('id', 'grad-clara')
+    gradClara.setAttribute('id', `grad-clara-${this.uid}`)
     gradClara.setAttribute('x1', '0%'); gradClara.setAttribute('y1', '0%')
     gradClara.setAttribute('x2', '0%'); gradClara.setAttribute('y2', '100%')
     gradClara.innerHTML = '<stop offset="0%" stop-color="#f0d9b5"/><stop offset="100%" stop-color="#e8d1a8"/>'
@@ -107,7 +121,7 @@ export class BoardRenderer {
 
     // Gradiente casas escuras
     const gradEscura = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient')
-    gradEscura.setAttribute('id', 'grad-escura')
+    gradEscura.setAttribute('id', `grad-escura-${this.uid}`)
     gradEscura.setAttribute('x1', '0%'); gradEscura.setAttribute('y1', '0%')
     gradEscura.setAttribute('x2', '0%'); gradEscura.setAttribute('y2', '100%')
     gradEscura.innerHTML = '<stop offset="0%" stop-color="#b58863"/><stop offset="100%" stop-color="#a67c58"/>'
@@ -115,7 +129,7 @@ export class BoardRenderer {
 
     // Filtro sombra para peça arrastando
     const filtro = document.createElementNS('http://www.w3.org/2000/svg', 'filter')
-    filtro.setAttribute('id', 'sombra-arrastar')
+    filtro.setAttribute('id', `sombra-arrastar-${this.uid}`)
     filtro.setAttribute('x', '-50%'); filtro.setAttribute('y', '-50%')
     filtro.setAttribute('width', '200%'); filtro.setAttribute('height', '200%')
     filtro.innerHTML = '<feDropShadow dx="2" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.3"/>'
@@ -123,7 +137,7 @@ export class BoardRenderer {
 
     // Filtro brilho xeque
     const brilho = document.createElementNS('http://www.w3.org/2000/svg', 'filter')
-    brilho.setAttribute('id', 'brilho-xeque')
+    brilho.setAttribute('id', `brilho-xeque-${this.uid}`)
     brilho.innerHTML = '<feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'
     this.defs.appendChild(brilho)
   }
@@ -139,7 +153,7 @@ export class BoardRenderer {
         rect.setAttribute('y', this.margem + y * this.tamanhoCasa)
         rect.setAttribute('width', this.tamanhoCasa)
         rect.setAttribute('height', this.tamanhoCasa)
-        rect.setAttribute('fill', `url(#grad-${cor})`)
+        rect.setAttribute('fill', `url(#grad-${cor}-${this.uid})`)
         rect.setAttribute('data-casa', casa)
         rect.setAttribute('class', 'casa')
         this.grupoCasas.appendChild(rect)
@@ -193,19 +207,23 @@ export class BoardRenderer {
   #ligarEventos() {
     // Click nas casas
     this.grupoCasas.addEventListener('click', (e) => {
+      if (this.ignorarClique) {
+        this.ignorarClique = false
+        return
+      }
       const rect = e.target.closest('.casa')
       if (!rect) return
       const casa = rect.dataset.casa
       this.#tratarClick(casa)
     })
 
-    // Drag & Drop (mouse)
-    this.grupoPecas.addEventListener('mousedown', (e) => this.#iniciarArrastar(e))
+    // Drag & Drop (mouse) — começa pela casa, já que as peças são pointer-events: none
+    this.grupoCasas.addEventListener('mousedown', (e) => this.#iniciarArrastar(e))
     window.addEventListener('mousemove', (e) => this.#arrastar(e))
     window.addEventListener('mouseup', () => this.#finalizarArrastar())
 
     // Touch
-    this.grupoPecas.addEventListener('touchstart', (e) => this.#iniciarArrastar(e), { passive: false })
+    this.grupoCasas.addEventListener('touchstart', (e) => this.#iniciarArrastar(e), { passive: false })
     window.addEventListener('touchmove', (e) => this.#arrastar(e), { passive: false })
     window.addEventListener('touchend', () => this.#finalizarArrastar())
 
@@ -231,7 +249,7 @@ export class BoardRenderer {
       // Tentar fazer lance
       const lanceValido = this.lancesLegais.find(l => l.to === casa)
       if (lanceValido) {
-        this.#tentarLance(this.casaSelecionada, casa, lanceValido.promotion)
+        this.#tentarLance(this.casaSelecionada, casa)
       } else {
         // Click em outra peça própria = trocar seleção
         if (peca && peca.color === this.engine.turno) {
@@ -283,52 +301,78 @@ export class BoardRenderer {
   }
 
   // --- Drag & Drop ---
+
+  // Converte o evento em coordenadas de tela (mouse ou toque)
+  #pontoEvento(e) {
+    const toque = e.touches?.[0] || e.changedTouches?.[0]
+    const clientX = e.clientX ?? toque?.clientX
+    const clientY = e.clientY ?? toque?.clientY
+    if (clientX == null || clientY == null) return null
+    return { x: clientX, y: clientY }
+  }
+
   #iniciarArrastar(e) {
     if (this.engine.fimDeJogo) return
-    const alvo = e.target.closest('.peca')
-    if (!alvo) return
+    if (e.type === 'mousedown' && e.button !== 0) return
 
-    const casa = alvo.dataset.casa
+    const rect = e.target.closest('.casa')
+    if (!rect) return
+    const casa = rect.dataset.casa
     const peca = this.engine.pecaEm(casa)
     if (!peca || peca.color !== this.engine.turno) return
 
-    e.preventDefault()
-    this.arrastando = true
-    this.pecaArrastando = { casa, peca, elemento: alvo }
+    const ponto = this.#pontoEvento(e)
+    if (!ponto) return
 
-    // Calcular offset relativo ao SVG
-    const rect = this.svg.getBoundingClientRect()
-    const clientX = e.clientX || e.touches?.[0]?.clientX
-    const clientY = e.clientY || e.touches?.[0]?.clientY
-    this.posicaoArrastando = {
-      x: clientX - rect.left - this.tamanhoCasa / 2,
-      y: clientY - rect.top - this.tamanhoCasa / 2
-    }
-
-    // Esconder peça original, mostrar no grupo arrastando
-    alvo.style.display = 'none'
-    this.#renderizarPecaArrastando()
+    // Ainda não é drag: só vira drag se o ponteiro andar alguns pixels.
+    this.candidatoArrastar = { casa, peca, inicio: ponto }
   }
 
   #arrastar(e) {
+    // Mouse pressionado sem movimento = clique (não inicia drag)
+    if (this.candidatoArrastar && !this.arrastando) {
+      const ponto = this.#pontoEvento(e)
+      if (!ponto) return
+      const dx = ponto.x - this.candidatoArrastar.inicio.x
+      const dy = ponto.y - this.candidatoArrastar.inicio.y
+      if (Math.hypot(dx, dy) < 4) return
+
+      const { casa, peca } = this.candidatoArrastar
+      this.arrastando = true
+      this.pecaArrastando = {
+        casa,
+        peca,
+        elemento: this.grupoPecas.querySelector(`[data-casa="${casa}"]`)
+      }
+
+      // Esconder peça original, mostrar no grupo arrastando
+      if (this.pecaArrastando.elemento) this.pecaArrastando.elemento.style.display = 'none'
+    }
+
     if (!this.arrastando) return
     e.preventDefault()
 
     const rect = this.svg.getBoundingClientRect()
-    const clientX = e.clientX || e.touches?.[0]?.clientX
-    const clientY = e.clientY || e.touches?.[0]?.clientY
+    const ponto = this.#pontoEvento(e)
+    if (!ponto) return
     this.posicaoArrastando = {
-      x: clientX - rect.left - this.tamanhoCasa / 2,
-      y: clientY - rect.top - this.tamanhoCasa / 2
+      x: ponto.x - rect.left - this.tamanhoCasa / 2,
+      y: ponto.y - rect.top - this.tamanhoCasa / 2
     }
     this.#renderizarPecaArrastando()
   }
 
   #finalizarArrastar() {
+    // Sem movimento suficiente: deixa o evento de clique cuidar da seleção
+    if (this.candidatoArrastar && !this.arrastando) {
+      this.candidatoArrastar = null
+      return
+    }
     if (!this.arrastando) return
 
-    const { casa, peca } = this.pecaArrastando
+    const { casa } = this.pecaArrastando
     this.arrastando = false
+    this.candidatoArrastar = null
     this.pecaArrastando = null
 
     // Restaurar peça original
@@ -343,10 +387,14 @@ export class BoardRenderer {
     const elementoSobMouse = document.elementFromPoint(clientX, clientY)
     const casaDestino = elementoSobMouse?.closest('.casa')?.dataset.casa
 
+    // Um clique fantasma costuma vir depois do mouseup do drag: ignorar.
+    this.ignorarClique = true
+    setTimeout(() => { this.ignorarClique = false }, 60)
+
     if (casaDestino && casaDestino !== casa) {
       const lanceValido = this.engine.lancesLegaisDe(casa).find(l => l.to === casaDestino)
       if (lanceValido) {
-        this.#tentarLance(casa, casaDestino, lanceValido.promotion)
+        this.#tentarLance(casa, casaDestino)
         return
       }
     }
@@ -374,7 +422,7 @@ export class BoardRenderer {
     this.grupoArrastando.innerHTML = ''
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     g.setAttribute('transform', `translate(${x}, ${y})`)
-    g.setAttribute('filter', 'url(#sombra-arrastar)')
+    g.setAttribute('filter', `url(#sombra-arrastar-${this.uid})`)
     g.style.pointerEvents = 'none'
 
     const svgPeca = this.#criarElementoPeca(peca, casa, this.tamanhoCasa)

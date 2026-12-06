@@ -704,6 +704,9 @@ input[type="range"] {
 .board-container > div,
 .board-container svg { width: 100%; height: 100%; display: block; }
 
+/* As casas respondem ao clique mesmo se o gradiente não pintar */
+.tabuleiro-svg .casa { pointer-events: all; }
+
 .board-static { pointer-events: none; }
 
 /* Painel de pensamento da IA */
