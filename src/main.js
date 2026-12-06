@@ -408,7 +408,7 @@ async function conectarRemoto(nome, codigo, souCriador) {
 
     if (souCriador) {
       layout.toast(t('salaCriada'), 'success');
-      compartilharSala();
+      // Não abre modal automático — o botão "Compartilhar" na sidebar está disponível
     } else {
       layout.toast(t('aguardando'), 'info');
     }
