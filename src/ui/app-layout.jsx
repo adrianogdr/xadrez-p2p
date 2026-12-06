@@ -4,6 +4,7 @@
 // mobile (header em 2 linhas, cartões compactos, painel empilhado).
 import { i18n, t } from '../i18n.js';
 import { themeManager } from '../theme.js';
+import { icon } from './icons.js';
 
 const VIEWS = ['home', 'game', 'tutorial'];
 const MODES = ['solo', 'local', 'remoto'];
@@ -41,20 +42,14 @@ export class AppLayout {
         <header class="site-header">
           <div class="header-inner">
             <button type="button" class="brand" data-action="home" aria-label="Xadrez P2P">
-              <span class="brand-logo"><span class="material-symbols-outlined">chess</span></span>
+              <span class="brand-logo">${icon('chess')}</span>
               <span class="brand-name">Xadrez P2P</span>
             </button>
 
             <div class="header-actions">
               <div class="segmented segmented-lang" role="group" aria-label="Idioma">
-                <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">
-                  <span class="lang-flag">🇧🇷</span><span>PT</span>
-                  <span class="material-symbols-outlined lang-check">check</span>
-                </button>
-                <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">
-                  <span class="lang-flag">🇺🇸</span><span>EN</span>
-                  <span class="material-symbols-outlined lang-check">check</span>
-                </button>
+                <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">PT</button>
+                <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">EN</button>
               </div>
 
               <div class="segmented segmented-theme" role="group" aria-label="Tema visual">
@@ -64,7 +59,7 @@ export class AppLayout {
               </div>
 
               <button type="button" class="header-btn header-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
-                <span class="material-symbols-outlined">school</span>
+                ${icon('school')}
                 <span class="header-btn-label" data-i18n="tutorial">Tutorial</span>
               </button>
             </div>
@@ -81,7 +76,7 @@ export class AppLayout {
           <div class="footer-inner">
             <span class="footer-note" data-i18n="footerNote">Sem cadastro · Roda 100% no navegador</span>
             <button type="button" class="footer-btn" id="btn-pix">
-              <span class="material-symbols-outlined">local_cafe</span>
+              ${icon('local_cafe')}
               <span data-i18n="supportBtn">Apoiar o projeto (Pix)</span>
             </button>
           </div>
@@ -110,7 +105,7 @@ export class AppLayout {
           <div class="modes-grid" role="group" aria-label="Modos de jogo">
             <button type="button" class="mode-card is-selected" data-mode="solo">
               <span class="mode-top">
-                <span class="mode-icon"><span class="material-symbols-outlined">smart_toy</span></span>
+                <span class="mode-icon">${icon('smart_toy')}</span>
                 <span class="badge" data-i18n="badgeOffline">Offline</span>
               </span>
               <span class="mode-body">
@@ -121,7 +116,7 @@ export class AppLayout {
 
             <button type="button" class="mode-card" data-mode="local">
               <span class="mode-top">
-                <span class="mode-icon"><span class="material-symbols-outlined">group</span></span>
+                <span class="mode-icon">${icon('group')}</span>
                 <span class="badge" data-i18n="badgeOffline">Offline</span>
               </span>
               <span class="mode-body">
@@ -132,7 +127,7 @@ export class AppLayout {
 
             <button type="button" class="mode-card" data-mode="remoto">
               <span class="mode-top">
-                <span class="mode-icon"><span class="material-symbols-outlined">hub</span></span>
+                <span class="mode-icon">${icon('hub')}</span>
                 <span class="badge" data-i18n="badgeOnline">Online P2P</span>
               </span>
               <span class="mode-body">
@@ -187,7 +182,7 @@ export class AppLayout {
       <section class="view" id="view-game" aria-label="Partida">
         <div class="view-bar">
           <button type="button" class="btn btn-ghost" data-action="home">
-            <span class="material-symbols-outlined">arrow_back</span>
+            ${icon('arrow_back')}
             <span data-i18n="back">Voltar</span>
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
@@ -198,7 +193,7 @@ export class AppLayout {
           <div class="board-area">
             <div class="player-bar" id="opp-bar">
               <div class="player-main">
-                <span class="player-avatar"><span class="material-symbols-outlined">person</span></span>
+                <span class="player-avatar">${icon('person')}</span>
                 <span class="player-info">
                   <span class="player-name" id="opp-name">—</span>
                   <span class="player-captured" id="opp-captured"></span>
@@ -211,7 +206,7 @@ export class AppLayout {
 
             <div class="player-bar is-active" id="my-bar">
               <div class="player-main">
-                <span class="player-avatar"><span class="material-symbols-outlined">person</span></span>
+                <span class="player-avatar">${icon('person')}</span>
                 <span class="player-info">
                   <span class="player-name" id="my-name">—</span>
                   <span class="player-captured" id="my-captured"></span>
@@ -222,7 +217,7 @@ export class AppLayout {
 
             <div class="think-panel" id="ia-panel" hidden>
               <div class="think-head">
-                <span><span class="material-symbols-outlined">psychology</span> <span data-i18n="iaPensando">IA pensando...</span></span>
+                <span>${icon('psychology')} <span data-i18n="iaPensando">IA pensando...</span></span>
                 <span id="ia-detail"></span>
               </div>
               <div class="think-track"><div class="think-bar" id="ia-bar"></div></div>
@@ -263,7 +258,7 @@ export class AppLayout {
       <section class="view" id="view-tutorial" aria-label="Tutorial">
         <div class="view-bar">
           <button type="button" class="btn btn-ghost" data-action="home">
-            <span class="material-symbols-outlined">arrow_back</span>
+            ${icon('arrow_back')}
             <span data-i18n="back">Voltar</span>
           </button>
           <span class="view-bar-title" data-i18n="tutorial">Tutorial</span>
@@ -272,19 +267,19 @@ export class AppLayout {
         <div class="tutorial-layout">
           <nav class="tutorial-nav" aria-label="Lições">
             <button type="button" class="tut-btn is-active" data-lesson="basico">
-              <span class="material-symbols-outlined">flag</span><span data-i18n="tutBasico">Básico</span>
+              ${icon('flag')}<span data-i18n="tutBasico">Básico</span>
             </button>
             <button type="button" class="tut-btn" data-lesson="especiais">
-              <span class="material-symbols-outlined">star</span><span data-i18n="tutEspeciais">Especiais</span>
+              ${icon('star')}<span data-i18n="tutEspeciais">Especiais</span>
             </button>
             <button type="button" class="tut-btn" data-lesson="xeque">
-              <span class="material-symbols-outlined">shield</span><span data-i18n="tutXeque">Xeque/Mate</span>
+              ${icon('shield')}<span data-i18n="tutXeque">Xeque/Mate</span>
             </button>
             <button type="button" class="tut-btn" data-lesson="estrategia">
-              <span class="material-symbols-outlined">psychology</span><span data-i18n="tutEstrategia">Estratégia</span>
+              ${icon('psychology')}<span data-i18n="tutEstrategia">Estratégia</span>
             </button>
             <button type="button" class="tut-btn" data-lesson="pratica">
-              <span class="material-symbols-outlined">sports_esports</span><span data-i18n="tutPratica">Prática</span>
+              ${icon('sports_esports')}<span data-i18n="tutPratica">Prática</span>
             </button>
           </nav>
 
@@ -311,7 +306,7 @@ export class AppLayout {
           <div class="modal-head">
             <h3 class="modal-title" id="pix-modal-title" data-i18n="supportTitle">Apoie o Xadrez P2P</h3>
             <button type="button" class="modal-close" data-close-modal="pix-modal" data-i18n-aria="close" aria-label="Fechar">
-              <span class="material-symbols-outlined">close</span>
+              ${icon('close')}
             </button>
           </div>
           <p class="modal-text" data-i18n="supportDesc">Se você gosta do projeto, considere um café via Pix Copia e Cola:</p>
@@ -332,7 +327,7 @@ export class AppLayout {
           <div class="modal-head">
             <h3 class="modal-title" id="share-modal-title" data-i18n="shareTitle">Compartilhar Sala</h3>
             <button type="button" class="modal-close" data-close-modal="share-modal" data-i18n-aria="close" aria-label="Fechar">
-              <span class="material-symbols-outlined">close</span>
+              ${icon('close')}
             </button>
           </div>
           <p class="modal-text" data-i18n="shareDesc">Envie o link ou escaneie o QR Code para conectar outro jogador diretamente.</p>
@@ -353,7 +348,7 @@ export class AppLayout {
           <div class="modal-head">
             <h3 class="modal-title" id="confirm-title"></h3>
             <button type="button" class="modal-close" data-close-modal="confirm-modal" data-i18n-aria="close" aria-label="Fechar">
-              <span class="material-symbols-outlined">close</span>
+              ${icon('close')}
             </button>
           </div>
           <p class="modal-text" id="confirm-text"></p>
