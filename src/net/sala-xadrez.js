@@ -75,15 +75,29 @@ export class SalaXadrez extends EventTarget {
       turnConfig: TURN_CONFIG.length ? TURN_CONFIG : undefined
     }
 
+    console.log('[SalaXadrez] Conectando à sala:', this.codigo)
     this.room = joinRoom(config, this.codigo)
 
-    // Aguardar conexão pronta
-    await this.room.ready
+    // Timeout para room.ready
+    const readyPromise = this.room.ready
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Timeout: room.ready > 30s')), 30000)
+    )
+    
+    try {
+      await Promise.race([readyPromise, timeoutPromise])
+      console.log('[SalaXadrez] room.ready resolvido')
+    } catch (e) {
+      console.error('[SalaXadrez] Erro no room.ready:', e)
+      throw e
+    }
+
     this.self = await this.room.getSelf()
+    console.log('[SalaXadrez] getSelf():', this.self?.userId)
 
     // Namespaces
     this.perfil = this.room.makeUserState('perfil', { ...PERFIL_INICIAL })
-    this.estadoJogo = this.room.makeState('jogo') // { fen, turno, historico, resultado, ... }
+    this.estadoJogo = this.room.makeState('jogo')
     this.comando = this.room.makeAction('comando')
     this.salaInfo = this.room.makeState('sala', { dono: null, cores: {}, iniciado: false })
 
@@ -92,6 +106,7 @@ export class SalaXadrez extends EventTarget {
 
     // Publicar meu perfil
     await this.perfil.set({ ...PERFIL_INICIAL, nome: this.nome, cor: this.corPreferida })
+    console.log('[SalaXadrez] Perfil publicado')
 
     // Dono define atribuição de cores
     if (this.souCriadorInicial && !this.salaInfo.get()?.dono) {

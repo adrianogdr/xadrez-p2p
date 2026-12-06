@@ -416,7 +416,13 @@ async function conectarRemoto(nome, codigo, souCriador) {
     configurarPainelLateral();
     layout.setGameModeLabel(t(rotuloModoKey));
 
-    const { link } = await motorJogo.iniciar();
+    console.log('[main] Iniciando motorJogo...')
+    const iniciarPromise = motorJogo.iniciar()
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Timeout: motorJogo.iniciar() > 40s')), 40000)
+    )
+    const { link } = await Promise.race([iniciarPromise, timeoutPromise])
+    console.log('[main] motorJogo.iniciar() concluído:', link)
     linkSala = link;
 
     layout.setRemoteStatus(t('conectado'), 'success');
