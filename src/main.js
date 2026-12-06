@@ -335,25 +335,25 @@ function iniciarLocal() {
 }
 
 async function criarSala() {
-  const nome = $('remote-name')?.value?.trim();
+  const nome = $('#remote-name-config')?.value?.trim() || $('#remote-name')?.value?.trim();
   if (!nome) {
     layout.setRemoteStatus(t('nomeObrigatorio'), 'error');
     return;
   }
 
   salvarNome(nome);
-  const codigo = normalizarCodigo($('room-code')?.value) || gerarCodigo();
+  const codigo = normalizarCodigo($('#room-code-config')?.value || $('#room-code')?.value) || gerarCodigo();
   await conectarRemoto(nome, codigo, true);
 }
 
 async function entrarSala() {
-  const nome = $('remote-name')?.value?.trim();
+  const nome = $('#remote-name-config')?.value?.trim() || $('#remote-name')?.value?.trim();
   if (!nome) {
     layout.setRemoteStatus(t('nomeObrigatorio'), 'error');
     return;
   }
 
-  const codigo = extrairCodigo($('room-code')?.value);
+  const codigo = extrairCodigo($('#room-code-config')?.value || $('#room-code')?.value);
   if (!codigo || codigo.length < 4) {
     layout.setRemoteStatus(t('codigoInvalido'), 'error');
     return;

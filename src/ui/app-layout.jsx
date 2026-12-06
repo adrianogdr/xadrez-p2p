@@ -906,7 +906,7 @@ export class AppLayout {
   }
 
   setRemoteStatus(message, type = 'info') {
-    const status = this.container.querySelector('#status-remote');
+    const status = this.container.querySelector('#status-remote-config') || this.container.querySelector('#status-remote');
     if (!status) return;
     status.textContent = message || '';
     status.style.color = type === 'error' ? 'var(--error)' : type === 'success' ? 'var(--success)' : 'var(--muted)';
