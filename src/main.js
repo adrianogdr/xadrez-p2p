@@ -335,9 +335,14 @@ function iniciarLocal() {
 }
 
 async function criarSala() {
+  console.log('[criarSala] === INICIADO ===')
   const btn = $('#btn-create-room-config') || $('#btn-create-room');
   const inputName = $('#remote-name-config') || $('#remote-name');
+  const activeView = document.querySelector('.view.is-active')?.id;
+  console.log('[criarSala] activeView:', activeView)
+  console.log('[criarSala] btn element:', btn)
   console.log('[criarSala] inputName element:', inputName)
+  console.log('[criarSala] all inputs:', document.querySelectorAll('input[type="text"]'))
   console.log('[criarSala] inputName value:', inputName?.value)
   const nome = inputName?.value?.trim() || '';
   console.log('[criarSala] nome:', nome)
@@ -361,9 +366,14 @@ async function criarSala() {
 }
 
 async function entrarSala() {
+  console.log('[entrarSala] === INICIADO ===')
   const btn = $('#btn-join-room-config') || $('#btn-join-room');
   const inputName = $('#remote-name-config') || $('#remote-name');
+  const activeView = document.querySelector('.view.is-active')?.id;
+  console.log('[entrarSala] activeView:', activeView)
+  console.log('[entrarSala] btn element:', btn)
   console.log('[entrarSala] inputName element:', inputName)
+  console.log('[entrarSala] all inputs:', document.querySelectorAll('input[type="text"]'))
   console.log('[entrarSala] inputName value:', inputName?.value)
   const nome = inputName?.value?.trim() || '';
   console.log('[entrarSala] nome:', nome)
