@@ -363,6 +363,9 @@ export class TutorialEngine {
     this.board.lancesLegais = []
     this.board.casaSelecionada = null
 
+    // Renderizar primeiro: renderizar() limpa o grupo de destaques.
+    this.board.renderizar()
+
     // Aplicar destaques da lição
     this.#aplicarDestaques(passo.destaques || [])
 
@@ -370,9 +373,6 @@ export class TutorialEngine {
     if (passo.seta) {
       this.#mostrarSeta(passo.seta.de, passo.seta.para)
     }
-
-    // Renderizar
-    this.board.renderizar()
 
     // Atualizar UI
     this.#atualizarUI(passo)

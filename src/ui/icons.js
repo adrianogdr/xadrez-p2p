@@ -72,6 +72,15 @@ const ICONES = {
     <circle cx="18" cy="14" r=".8" />`,
 
   close: `<path d="M6 6l12 12M18 6 6 18" />`,
+
+  layers: `
+    <path d="m12 4 8 4-8 4-8-4 8-4Z" />
+    <path d="m4 12 8 4 8-4" />
+    <path d="m4 16 8 4 8-4" />`,
+
+  view_in_ar: `
+    <path d="m12 3.5 7.5 4.2v8.6L12 20.5 4.5 16.3V7.7L12 3.5Z" />
+    <path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5" />`,
 };
 
 export function icon(nome, classe = '') {

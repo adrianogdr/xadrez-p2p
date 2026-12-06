@@ -10,6 +10,7 @@
   "dependencies": {
     "chess.js": "^1.0.0-beta.8",
     "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0",
     "trystero": "^0.10.0"
   },
   "devDependencies": {

@@ -15,6 +15,9 @@ export class AppLayout {
     this.callbacks = callbacks;
     this.currentView = 'home';
     this.currentMode = 'solo';
+    this.boardStyle = ['classico', '2.5d', '3d'].includes(callbacks.boardStyle)
+      ? callbacks.boardStyle
+      : 'classico';
     this.modalResolve = null;
     this.modalReject = null;
     this.pixPayload = '';
@@ -170,6 +173,37 @@ export class AppLayout {
               <button type="button" class="btn btn-primary btn-block" id="btn-create-room" data-i18n="createRoom">Criar e Compartilhar Link</button>
               <button type="button" class="btn btn-secondary btn-block" id="btn-join-room" data-i18n="joinRoom">Entrar em uma Sala</button>
               <p class="cfg-text" id="status-remote" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="board-style">
+              <div class="cfg-head">
+                <span class="cfg-title" data-i18n="boardStyleLabel">Tipo de tabuleiro</span>
+                <span class="cfg-hint" id="board-style-hint"></span>
+              </div>
+              <div class="board-options" role="radiogroup" aria-label="${t('boardStyleLabel')}" data-i18n-aria="boardStyleLabel">
+                <button type="button" class="board-opt" data-board-style="classico" role="radio" aria-checked="false">
+                  <span class="board-opt-icon">${icon('chess')}</span>
+                  <span class="board-opt-text">
+                    <span class="board-opt-title" data-i18n="boardClassico">Clássico 2D</span>
+                    <span class="board-opt-desc" data-i18n="boardClassicoDesc">Peças nítidas</span>
+                  </span>
+                </button>
+                <button type="button" class="board-opt" data-board-style="2.5d" role="radio" aria-checked="false">
+                  <span class="board-opt-icon">${icon('layers')}</span>
+                  <span class="board-opt-text">
+                    <span class="board-opt-title" data-i18n="board25d">2.5D</span>
+                    <span class="board-opt-desc" data-i18n="board25dDesc">Relevo e sombra</span>
+                  </span>
+                </button>
+                <button type="button" class="board-opt" data-board-style="3d" role="radio" aria-checked="false">
+                  <span class="board-opt-icon">${icon('view_in_ar')}</span>
+                  <span class="board-opt-text">
+                    <span class="board-opt-title" data-i18n="board3d">3D realista</span>
+                    <span class="board-opt-desc" data-i18n="board3dDesc">WebGL</span>
+                  </span>
+                </button>
+              </div>
+              <p class="cfg-text board-note" id="board-style-note"></p>
             </div>
           </section>
         </div>
@@ -409,6 +443,13 @@ export class AppLayout {
         return;
       }
 
+      const boardBtn = target.closest('[data-board-style]');
+      if (boardBtn) {
+        this.setBoardStyle(boardBtn.dataset.boardStyle);
+        this.callbacks.onBoardStyleChange?.(boardBtn.dataset.boardStyle);
+        return;
+      }
+
       const id = target.closest('button, input')?.id || target.id;
 
       switch (id) {
@@ -455,6 +496,22 @@ export class AppLayout {
         default:
           break;
       }
+    });
+
+    this.container.addEventListener('keydown', (event) => {
+      const opt = event.target.closest?.('[data-board-style]');
+      if (!opt) return;
+      const navegacao = ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'];
+      if (!navegacao.includes(event.key)) return;
+
+      event.preventDefault();
+      const opcoes = [...this.container.querySelectorAll('[data-board-style]')];
+      const passo = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+      const indice = (opcoes.indexOf(opt) + passo + opcoes.length) % opcoes.length;
+      const proxima = opcoes[indice];
+      proxima.focus();
+      this.setBoardStyle(proxima.dataset.boardStyle);
+      this.callbacks.onBoardStyleChange?.(proxima.dataset.boardStyle);
     });
 
     this.container.addEventListener('submit', (event) => {
@@ -666,9 +723,40 @@ export class AppLayout {
     if (op) op.textContent = opponentName;
   }
 
+  setBoardStyle(style) {
+    if (!['classico', '2.5d', '3d'].includes(style)) return;
+    this.boardStyle = style;
+    this.updateBoardStyleUI();
+  }
+
+  updateBoardStyleUI() {
+    this.container.querySelectorAll('[data-board-style]').forEach((btn) => {
+      const active = btn.dataset.boardStyle === this.boardStyle;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+    this.updateBoardHint();
+  }
+
+  updateBoardHint() {
+    const chaves = {
+      classico: ['boardHintClassico', 'boardNoteClassico'],
+      '2.5d': ['boardHint25d', 'boardNote25d'],
+      '3d': ['boardHint3d', 'boardNote3d']
+    };
+    const [hintKey, noteKey] = chaves[this.boardStyle] || chaves.classico;
+    const hint = this.container.querySelector('#board-style-hint');
+    const note = this.container.querySelector('#board-style-note');
+    if (hint) hint.textContent = t(hintKey);
+    if (note) note.textContent = t(noteKey);
+  }
+
   syncSelectors() {
     const language = i18n.getLanguage();
     const theme = themeManager.getTheme();
+
+    this.updateBoardStyleUI();
 
     this.container.querySelectorAll('[data-set-lang]').forEach((btn) => {
       const active = btn.dataset.setLang === language;
@@ -685,9 +773,13 @@ export class AppLayout {
 
   applyI18n() {
     i18n.applyLanguage();
+    this.container.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    });
     const brand = this.container.querySelector('.brand-name');
     if (brand) brand.textContent = t('appTitle');
     this.updateEloHint();
+    this.updateBoardHint();
   }
 }
 

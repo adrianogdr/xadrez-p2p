@@ -10,6 +10,7 @@ import { ModoLocal } from './modos/local.js';
 import { ModoRemoto } from './modos/remoto.js';
 import {
   CHAVE_NOME,
+  CHAVE_TABULEIRO,
   normalizarCodigo,
   gerarCodigo,
   extrairCodigo,
@@ -35,6 +36,9 @@ let rotuloModoKey = 'gameTitle';
 let ultimaTutorialUI = null;
 let ultimoFenRenderizado = '';
 let fimDeJogoNotificado = false;
+let tipoTabuleiro = 'classico'; // 'classico' | '2.5d' | '3d'
+let versaoTabuleiro = 0;
+let moduloBoard3D = null;
 
 // Atalhos de DOM
 const $ = (id) => document.getElementById(id);
@@ -48,7 +52,12 @@ async function init() {
   await sons.carregarPreferencia();
   injetarEstilosTutorial();
 
+  const estiloSalvo = localStorage.getItem(CHAVE_TABULEIRO);
+  if (['classico', '2.5d', '3d'].includes(estiloSalvo)) tipoTabuleiro = estiloSalvo;
+
   layout = new AppLayout(document.getElementById('app'), {
+    boardStyle: tipoTabuleiro,
+    onBoardStyleChange: trocarEstiloTabuleiro,
     onStartSolo: iniciarSolo,
     onStartLocal: iniciarLocal,
     onCreateRoom: criarSala,
@@ -70,21 +79,127 @@ async function init() {
   restaurarNome();
   tratarParametrosUrl();
   atualizarEloHint();
+
+  themeManager.subscribe(() => {
+    tabuleiro?.atualizarTema?.();
+    tabuleiroTutorial?.atualizarTema?.();
+  });
 }
 
 // ============================================================
 // Tabuleiro principal
 // ============================================================
+// O Three.js só é baixado quando o usuário escolhe o tabuleiro 3D.
+function carregarBoard3D() {
+  if (!moduloBoard3D) {
+    moduloBoard3D = import('./ui/board-3d.js')
+      .then((modulo) => modulo.Board3D)
+      .catch((erro) => {
+        moduloBoard3D = null;
+        throw erro;
+      });
+  }
+  return moduloBoard3D;
+}
+
 function criarTabuleiro() {
   const container = $('board');
   if (!container) return;
 
-  tabuleiro = new BoardRenderer(container, new ChessEngine(), {
+  // Guarda o estado visual antes de descartar o tabuleiro atual, para que
+  // trocar de estilo não vire o tabuleiro nem perca o último lance.
+  const anterior = tabuleiro;
+  const orientacao = anterior?.orientacao || 'w';
+  const ultimoLance = anterior?.ultimoLance || null;
+  const xequeMate = Boolean(anterior?.xequeMate);
+  const empate = Boolean(anterior?.empate);
+  const engine = motorJogo?.engine || anterior?.engine || new ChessEngine();
+
+  const versao = ++versaoTabuleiro;
+  if (anterior) anterior.destruir?.();
+  tabuleiro = null;
+  container.innerHTML = '';
+
+  const opcoes = {
+    estilo: tipoTabuleiro,
+    orientacao,
     onLance: (origem, destino, promocao) => tentarLanceNoTabuleiro(origem, destino, promocao),
     onPromocao: (origem, destino, cor, callback) => {
       promocaoModal?.mostrar(origem, destino, cor, callback);
     }
-  });
+  };
+
+  const aplicarEstado = (board, estado = {}) => {
+    const dados = {
+      engine,
+      orientacao,
+      ultimoLance,
+      xequeMate,
+      empate,
+      ...estado
+    };
+    board.engine = dados.engine;
+    board.ultimoLance = dados.ultimoLance;
+    board.setFimDeJogo?.(dados.xequeMate, dados.empate);
+    if (board.orientacao !== dados.orientacao) board.setOrientacao?.(dados.orientacao);
+    board.renderizar();
+    return board;
+  };
+
+  if (tipoTabuleiro !== '3d') {
+    tabuleiro = aplicarEstado(new BoardRenderer(container, engine, {
+      ...opcoes,
+      estilo: tipoTabuleiro === '2.5d' ? '2.5d' : 'classico'
+    }));
+    return;
+  }
+
+  // Mostra o 2.5D imediatamente e troca pelo 3D assim que o módulo carregar.
+  tabuleiro = aplicarEstado(new BoardRenderer(container, engine, { ...opcoes, estilo: '2.5d' }));
+
+  carregarBoard3D()
+    .then((Board3D) => {
+      if (versao !== versaoTabuleiro || tipoTabuleiro !== '3d') return;
+
+      // O tabuleiro 2.5D provisório pode já ter recebido a partida, a cor do
+      // jogador e o último lance durante o carregamento do módulo.
+      const base = tabuleiro;
+      const estadoAtual = {
+        engine: motorJogo?.engine || base?.engine || engine,
+        orientacao: base?.orientacao || orientacao,
+        ultimoLance: base?.ultimoLance ?? ultimoLance,
+        xequeMate: base?.xequeMate ?? xequeMate,
+        empate: base?.empate ?? empate
+      };
+
+      base?.destruir?.();
+      container.innerHTML = '';
+
+      try {
+        tabuleiro = aplicarEstado(
+          new Board3D(container, estadoAtual.engine, { ...opcoes, orientacao: estadoAtual.orientacao }),
+          estadoAtual
+        );
+      } catch (erro) {
+        console.warn('Tabuleiro 3D indisponível, usando 2.5D:', erro);
+        layout?.toast(t('webglIndisponivel'), 'warning');
+        tabuleiro = aplicarEstado(
+          new BoardRenderer(container, estadoAtual.engine, { ...opcoes, estilo: '2.5d' }),
+          estadoAtual
+        );
+      }
+    })
+    .catch((erro) => {
+      console.warn('Falha ao carregar o tabuleiro 3D:', erro);
+      if (versao === versaoTabuleiro) layout?.toast(t('webglIndisponivel'), 'warning');
+    });
+}
+
+function trocarEstiloTabuleiro(estilo) {
+  if (!['classico', '2.5d', '3d'].includes(estilo)) return;
+  tipoTabuleiro = estilo;
+  localStorage.setItem(CHAVE_TABULEIRO, estilo);
+  criarTabuleiro();
 }
 
 function prepararTabuleiro(orientacao = 'w') {
@@ -129,6 +244,7 @@ function criarTutorial() {
   if (!container) return;
 
   tabuleiroTutorial = new BoardRenderer(container, new ChessEngine(), {
+    estilo: '2.5d',
     onLance: () => {}
   });
 
@@ -158,7 +274,6 @@ function renderizarTutorial(ui) {
     canPrev: ui.temAnterior,
     nextLabel: ui.temProximo ? t('next') : t('finish')
   });
-  tabuleiroTutorial?.renderizar();
 }
 
 function abrirPrimeiraLicao() {
@@ -783,6 +898,14 @@ function tratarParametrosUrl() {
   const input = $('room-code');
   if (input) input.value = codigo;
   restaurarNome();
+}
+
+if (import.meta.env.DEV) {
+  window.__xadrez = {
+    get tabuleiro() { return tabuleiro; },
+    get motorJogo() { return motorJogo; },
+    get tipo() { return tipoTabuleiro; }
+  };
 }
 
 init();

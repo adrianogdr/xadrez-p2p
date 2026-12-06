@@ -12,9 +12,10 @@ Jogo de xadrez no navegador com **três modos**: Solo vs IA (Stockfish 20 nívei
 
 **Extras:**
 - 📚 **Tutorial interativo** — 5 lições com setas animadas, highlights e prática guiada
+- 🎨 **Três estilos de tabuleiro** — Clássico 2D, 2.5D e 3D realista (Three.js/WebGL, com fallback automático para 2.5D)
 - 🔗 **Compartilhamento por QR Code** — Gera QR da sala para celular
 - ☕ **Apoio via Pix** — BR Code estático + QR no navegador (opcional)
-- ♿ **Acessível** — SVG tabuleiro, navegação por teclado, ARIA labels
+- ♿ **Acessível** — Tabuleiro SVG, navegação por teclado, ARIA labels
 - 📱 **Responsivo** — Funciona em mobile (assistir/jogar)
 
 ## 🚀 Como rodar localmente
@@ -182,7 +183,6 @@ xadrez-p2p/
 - [ ] PWA completo (Service Worker + manifest + ícones 192/512)
 - [ ] Análise de partida com Stockfish pós-jogo
 - [ ] Exportar PGN / Importar PGN
-- [ ] Temas de tabuleiro / peças
 
 ## 📄 Licença
 
@@ -191,6 +191,8 @@ Uso pessoal/projeto livre. Dependências:
 - `trystero` — MIT
 - `stockfish` (WASM) — GPL-3.0 (engine Stockfish)
 - `qrcode-generator` — MIT
+- `three` — MIT (tabuleiro 3D)
+- Peças Cburnett, de Colin M.L. Burnett — CC BY-SA 3.0 / GPLv2+ (SVGs embutidos)
 
 O Trystero usa relays públicos Nostr/WebTorrent para sinalização — o vídeo WebRTC é criptografado em trânsito (DTLS-SRTP). O código da sala deve ser compartilhado em canal privado.
 

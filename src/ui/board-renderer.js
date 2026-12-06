@@ -1,24 +1,33 @@
 // Renderizador do tabuleiro em SVG — acessível, responsivo, com drag/drop e click-click
-import { ChessEngine, PECAS_UNICODE, ARQUIVOS, RANKS, casaParaIndices, indicesParaCasa, corDaCasa } from '../core/chess-engine.js'
+import { ChessEngine, ARQUIVOS, casaParaIndices, indicesParaCasa, corDaCasa } from '../core/chess-engine.js'
+import { svgDaPeca } from './pecas-svg.js'
 
-// SVGs das peças (estilo Lichess / Wikimedia, domínio público)
-const PECAS_SVG = {
-  w: {
-    k: `<svg viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M22.5 5c-1.5 0-3 1-4 2.5 0 0-1 3 0 5 1 2 3 3.5 5 3.5s4-1.5 5-3.5c1-2 0-5 0-5-1-1.5-2.5-2.5-4-2.5zM15 25h30v5c0 3-2 5-5 5H20c-3 0-5-2-5-5v-5z"/></svg>`,
-    q: `<svg viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M22.5 5c-2 0-3.5 1.5-4 3.5 0 0-1 3 0 5 1 2 3 3.5 5 3.5s4-1.5 5-3.5c1-2 0-5 0-5-0.5-2-2-3.5-4-3.5zM12 25c0-3 2-5 5-5h11c3 0 5 2 5 5v5H12v-5z"/></svg>`,
-    r: `<svg viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M10 15h25v25H10v-25zm0 5v20h25v-20H10zm5 5h5v10H15v-10zm15 0h5v10H30v-10z"/></svg>`,
-    b: `<svg viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M22.5 5c-3 0-5 2-6 5 0 0 1 4 6 9 5-5 6-9 6-9 1-3 3-5 6-5h0zM15 30h15v5H15v-5z"/></svg>`,
-    n: `<svg viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M30 35H15c0-3 2-5 5-5h5c0-5 3-8 7-9l3-3c2-2 4-3 7-3h5c3 0 5 1 7 3l3 3c4 1 7 4 7 9h5c3 0 5 2 5 5z"/></svg>`,
-    p: `<svg viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M22.5 10c-2 0-3.5 1.5-4 3.5 0 1 2 2.5 4 2.5s4-1.5 4-3.5c0-2-1.5-3.5-4-3.5zM15 25c0-2 1.5-3.5 4-3.5s4 1.5 4 3.5v10H15v-10z"/></svg>`
-  },
-  b: {
-    k: `<svg viewBox="0 0 45 45"><path fill="#222" stroke="#000" stroke-width="1.5" d="M22.5 5c-1.5 0-3 1-4 2.5 0 0-1 3 0 5 1 2 3 3.5 5 3.5s4-1.5 5-3.5c1-2 0-5 0-5-1-1.5-2.5-2.5-4-2.5zM15 25h30v5c0 3-2 5-5 5H20c-3 0-5-2-5-5v-5z"/></svg>`,
-    q: `<svg viewBox="0 0 45 45"><path fill="#222" stroke="#000" stroke-width="1.5" d="M22.5 5c-2 0-3.5 1.5-4 3.5 0 0-1 3 0 5 1 2 3 3.5 5 3.5s4-1.5 5-3.5c1-2 0-5 0-5-0.5-2-2-3.5-4-3.5zM12 25c0-3 2-5 5-5h11c3 0 5 2 5 5v5H12v-5z"/></svg>`,
-    r: `<svg viewBox="0 0 45 45"><path fill="#222" stroke="#000" stroke-width="1.5" d="M10 15h25v25H10v-25zm0 5v20h25v-20H10zm5 5h5v10H15v-10zm15 0h5v10H30v-10z"/></svg>`,
-    b: `<svg viewBox="0 0 45 45"><path fill="#222" stroke="#000" stroke-width="1.5" d="M22.5 5c-3 0-5 2-6 5 0 0 1 4 6 9 5-5 6-9 6-9 1-3 3-5 6-5h0zM15 30h15v5H15v-5z"/></svg>`,
-    n: `<svg viewBox="0 0 45 45"><path fill="#222" stroke="#000" stroke-width="1.5" d="M30 35H15c0-3 2-5 5-5h5c0-5 3-8 7-9l3-3c2-2 4-3 7-3h5c3 0 5 1 7 3l3 3c4 1 7 4 7 9h5c3 0 5 2 5 5z"/></svg>`,
-    p: `<svg viewBox="0 0 45 45"><path fill="#222" stroke="#000" stroke-width="1.5" d="M22.5 10c-2 0-3.5 1.5-4 3.5 0 1 2 2.5 4 2.5s4-1.5 4-3.5c0-2-1.5-3.5-4-3.5zM15 25c0-2 1.5-3.5 4-3.5s4 1.5 4 3.5v10H15v-10z"/></svg>`
-  }
+const CORES_FALLBACK = {
+  clara: '#EBDCC2',
+  escura: '#A9835B',
+  selecionada: '#F6D365',
+  ultimo: '#EFC75E',
+  xeque: '#DC2626',
+  dica: '#15803D',
+  texto: '#645242'
+}
+
+function lerCorTema(nome, fallback) {
+  const valor = getComputedStyle(document.documentElement).getPropertyValue(nome).trim()
+  return valor || fallback
+}
+
+// Escurece um hexadecimal para o segundo stop dos gradientes das casas.
+function escurecerHex(cor, fator = 0.9) {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(cor).trim())
+  if (!match) return cor
+  let hex = match[1]
+  if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('')
+  const n = parseInt(hex, 16)
+  const r = Math.max(0, Math.round(((n >> 16) & 255) * fator))
+  const g = Math.max(0, Math.round(((n >> 8) & 255) * fator))
+  const b = Math.max(0, Math.round((n & 255) * fator))
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
 }
 
 export class BoardRenderer {
@@ -29,8 +38,10 @@ export class BoardRenderer {
     this.engine = engine
     this.uid = ++BoardRenderer.contador
     this.orientacao = opcoes.orientacao || 'w' // 'w' = brancas embaixo
+    this.estilo = opcoes.estilo === '2.5d' ? '2.5d' : 'classico'
     this.tamanhoCasa = 56
     this.margem = 24 // espaço para coordenadas
+    this.cores = this.#lerCores()
 
     // Estado de interação
     this.casaSelecionada = null
@@ -110,13 +121,27 @@ export class BoardRenderer {
     return g
   }
 
+  #lerCores() {
+    return {
+      clara: lerCorTema('--board-light', CORES_FALLBACK.clara),
+      escura: lerCorTema('--board-dark', CORES_FALLBACK.escura),
+      selecionada: lerCorTema('--board-selected', CORES_FALLBACK.selecionada),
+      ultimo: lerCorTema('--board-last', CORES_FALLBACK.ultimo),
+      xeque: lerCorTema('--board-check', CORES_FALLBACK.xeque),
+      dica: lerCorTema('--board-hint', CORES_FALLBACK.dica),
+      texto: lerCorTema('--muted', CORES_FALLBACK.texto)
+    }
+  }
+
   #criarDefs() {
+    this.defs.innerHTML = ''
+
     // Gradiente casas claras
     const gradClara = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient')
     gradClara.setAttribute('id', `grad-clara-${this.uid}`)
     gradClara.setAttribute('x1', '0%'); gradClara.setAttribute('y1', '0%')
     gradClara.setAttribute('x2', '0%'); gradClara.setAttribute('y2', '100%')
-    gradClara.innerHTML = '<stop offset="0%" stop-color="#f0d9b5"/><stop offset="100%" stop-color="#e8d1a8"/>'
+    gradClara.innerHTML = `<stop offset="0%" stop-color="${this.cores.clara}"/><stop offset="100%" stop-color="${escurecerHex(this.cores.clara, 0.94)}"/>`
     this.defs.appendChild(gradClara)
 
     // Gradiente casas escuras
@@ -124,7 +149,7 @@ export class BoardRenderer {
     gradEscura.setAttribute('id', `grad-escura-${this.uid}`)
     gradEscura.setAttribute('x1', '0%'); gradEscura.setAttribute('y1', '0%')
     gradEscura.setAttribute('x2', '0%'); gradEscura.setAttribute('y2', '100%')
-    gradEscura.innerHTML = '<stop offset="0%" stop-color="#b58863"/><stop offset="100%" stop-color="#a67c58"/>'
+    gradEscura.innerHTML = `<stop offset="0%" stop-color="${this.cores.escura}"/><stop offset="100%" stop-color="${escurecerHex(this.cores.escura, 0.92)}"/>`
     this.defs.appendChild(gradEscura)
 
     // Filtro sombra para peça arrastando
@@ -164,7 +189,7 @@ export class BoardRenderer {
   #desenharCoordenadas() {
     this.grupoCoordenadas.innerHTML = ''
     const fonte = '11px system-ui, sans-serif'
-    const corTexto = '#666'
+    const corTexto = this.cores.texto
 
     // Arquivos (a-h) - embaixo e em cima
     for (let x = 0; x < 8; x++) {
@@ -217,15 +242,18 @@ export class BoardRenderer {
       this.#tratarClick(casa)
     })
 
-    // Drag & Drop (mouse) — começa pela casa, já que as peças são pointer-events: none
+    // Drag & Drop (mouse) — começa pela casa, já que as peças são pointer-events: none.
+    // As referências ficam guardadas para o destruir() remover os listeners certos.
+    this.aoArrastar = (e) => this.#arrastar(e)
+    this.aoFinalizarArrastar = () => this.#finalizarArrastar()
     this.grupoCasas.addEventListener('mousedown', (e) => this.#iniciarArrastar(e))
-    window.addEventListener('mousemove', (e) => this.#arrastar(e))
-    window.addEventListener('mouseup', () => this.#finalizarArrastar())
+    window.addEventListener('mousemove', this.aoArrastar)
+    window.addEventListener('mouseup', this.aoFinalizarArrastar)
 
     // Touch
     this.grupoCasas.addEventListener('touchstart', (e) => this.#iniciarArrastar(e), { passive: false })
-    window.addEventListener('touchmove', (e) => this.#arrastar(e), { passive: false })
-    window.addEventListener('touchend', () => this.#finalizarArrastar())
+    window.addEventListener('touchmove', this.aoArrastar, { passive: false })
+    window.addEventListener('touchend', this.aoFinalizarArrastar)
 
     // Prevenir scroll no tabuleiro durante drag
     this.svg.addEventListener('touchmove', (e) => {
@@ -469,15 +497,34 @@ export class BoardRenderer {
     const { x, y } = this.coordenadasSVG(casa)
     g.setAttribute('transform', `translate(${x}, ${y})`)
 
-    // SVG da peça
-    const svgStr = PECAS_SVG[peca.color][peca.type]
     const wrapper = document.createElement('div')
-    wrapper.innerHTML = svgStr
+    wrapper.innerHTML = svgDaPeca(peca.color, peca.type)
     const svgPeca = wrapper.firstElementChild
-    svgPeca.setAttribute('width', tamanho)
-    svgPeca.setAttribute('height', tamanho)
-    svgPeca.style.width = `${tamanho}px`
-    svgPeca.style.height = `${tamanho}px`
+
+    if (this.estilo === '2.5d') {
+      // Sombra de contato + extrusão suave: dá volume sem sair do SVG.
+      const sombra = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse')
+      sombra.setAttribute('cx', tamanho / 2)
+      sombra.setAttribute('cy', tamanho * 0.88)
+      sombra.setAttribute('rx', tamanho * 0.3)
+      sombra.setAttribute('ry', tamanho * 0.07)
+      sombra.setAttribute('fill', '#000')
+      sombra.setAttribute('opacity', '0.22')
+      g.appendChild(sombra)
+
+      const interna = tamanho * 0.94
+      svgPeca.setAttribute('width', interna)
+      svgPeca.setAttribute('height', interna)
+      svgPeca.style.width = `${interna}px`
+      svgPeca.style.height = `${interna}px`
+      svgPeca.style.margin = `${tamanho * 0.03}px`
+      svgPeca.style.filter = 'drop-shadow(1px 1.5px 0 rgba(0,0,0,0.45)) drop-shadow(0 3px 3px rgba(0,0,0,0.28))'
+    } else {
+      svgPeca.setAttribute('width', tamanho)
+      svgPeca.setAttribute('height', tamanho)
+      svgPeca.style.width = `${tamanho}px`
+      svgPeca.style.height = `${tamanho}px`
+    }
 
     g.appendChild(svgPeca)
     return g
@@ -505,7 +552,7 @@ export class BoardRenderer {
       rect.setAttribute('y', y)
       rect.setAttribute('width', this.tamanhoCasa)
       rect.setAttribute('height', this.tamanhoCasa)
-      rect.setAttribute('fill', '#fff3cd')
+      rect.setAttribute('fill', this.cores.selecionada)
       rect.setAttribute('class', 'destaque-selecionada')
       this.grupoDestaques.appendChild(rect)
     }
@@ -524,7 +571,7 @@ export class BoardRenderer {
         anel.setAttribute('cy', centroY)
         anel.setAttribute('r', this.tamanhoCasa * 0.42)
         anel.setAttribute('fill', 'none')
-        anel.setAttribute('stroke', '#dc3545')
+        anel.setAttribute('stroke', this.cores.xeque)
         anel.setAttribute('stroke-width', 3)
         anel.setAttribute('class', 'destaque-captura')
         this.grupoDestaques.appendChild(anel)
@@ -534,7 +581,7 @@ export class BoardRenderer {
         ponto.setAttribute('cx', centroX)
         ponto.setAttribute('cy', centroY)
         ponto.setAttribute('r', this.tamanhoCasa * 0.15)
-        ponto.setAttribute('fill', '#28a745')
+        ponto.setAttribute('fill', this.cores.dica)
         ponto.setAttribute('class', 'destaque-movimento')
         this.grupoDestaques.appendChild(ponto)
       }
@@ -552,7 +599,7 @@ export class BoardRenderer {
       rect.setAttribute('y', y + 2)
       rect.setAttribute('width', this.tamanhoCasa - 4)
       rect.setAttribute('height', this.tamanhoCasa - 4)
-      rect.setAttribute('fill', '#ffdf7f')
+      rect.setAttribute('fill', this.cores.ultimo)
       rect.setAttribute('class', 'ultimo-lance')
       rect.style.opacity = '0.6'
       this.grupoUltimoLance.appendChild(rect)
@@ -583,7 +630,7 @@ export class BoardRenderer {
       rect.setAttribute('y', y)
       rect.setAttribute('width', this.tamanhoCasa)
       rect.setAttribute('height', this.tamanhoCasa)
-      rect.setAttribute('fill', '#dc3545')
+      rect.setAttribute('fill', this.cores.xeque)
       rect.setAttribute('class', 'xeque-brilho')
       rect.style.opacity = '0.3'
       rect.style.animation = 'pulsar 1s infinite'
@@ -624,12 +671,25 @@ export class BoardRenderer {
     this.somHabilitado = habilitado
   }
 
+  // Reaplicar as cores do tema atual (claro / marrom / escuro)
+  atualizarTema() {
+    this.cores = this.#lerCores()
+    this.#criarDefs()
+    this.#desenharCasas()
+    this.#desenharCoordenadas()
+    this.renderizar()
+  }
+
   // Destruir
   destruir() {
     this.svg.remove()
-    window.removeEventListener('mousemove', this.#arrastar)
-    window.removeEventListener('mouseup', this.#finalizarArrastar)
-    window.removeEventListener('touchmove', this.#arrastar)
-    window.removeEventListener('touchend', this.#finalizarArrastar)
+    if (this.aoArrastar) {
+      window.removeEventListener('mousemove', this.aoArrastar)
+      window.removeEventListener('touchmove', this.aoArrastar)
+    }
+    if (this.aoFinalizarArrastar) {
+      window.removeEventListener('mouseup', this.aoFinalizarArrastar)
+      window.removeEventListener('touchend', this.aoFinalizarArrastar)
+    }
   }
 }

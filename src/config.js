@@ -10,6 +10,7 @@ export const CHAVE_NIVEL_IA = 'xadrez-p2p:nivel-ia'
 export const CHAVE_COR = 'xadrez-p2p:cor'
 export const CHAVE_TUTORIAL = 'xadrez-p2p:tutorial'
 export const CHAVE_SOM = 'xadrez-p2p:som'
+export const CHAVE_TABULEIRO = 'xadrez-p2p:tabuleiro'
 
 // ==================== PIX (Apoio) ====================
 // Pode ser sobrescrito por variáveis de ambiente VITE_PIX_*
