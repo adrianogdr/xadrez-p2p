@@ -18,6 +18,9 @@ export const translations = {
     warning: 'Aviso',
     success: 'Sucesso',
     info: 'Informação',
+    focusMode: 'Focar na partida',
+    exitFocusMode: 'Sair do foco',
+    chat: 'Chat',
 
     // ---------- Header / seletores ----------
     tutorial: 'Tutorial',
@@ -239,6 +242,9 @@ export const translations = {
     warning: 'Warning',
     success: 'Success',
     info: 'Info',
+    focusMode: 'Focus on match',
+    exitFocusMode: 'Exit focus',
+    chat: 'Chat',
 
     // ---------- Header / selectors ----------
     tutorial: 'Tutorial',

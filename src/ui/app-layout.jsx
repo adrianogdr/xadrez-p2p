@@ -90,6 +90,19 @@ export class AppLayout {
         ${this.renderConfirmModal()}
 
         <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+        <!-- Chat Flutuante (Mobile) -->
+        <button type="button" class="chat-fab hidden" id="chat-fab" aria-label="${t('chat')}" aria-expanded="false">
+          ${icon('chat')}
+          <span class="chat-fab-badge" id="chat-fab-badge" aria-live="polite"></span>
+        </button>
+        <div class="chat-toast" id="chat-toast" role="status" aria-live="polite" hidden>
+          <div class="chat-toast-head">
+            <span id="chat-toast-name"></span>
+            <button type="button" class="btn btn-ghost" id="chat-toast-close" aria-label="${t('close')}" style="padding:0;line-height:1;">${icon('close')}</button>
+          </div>
+          <div class="chat-toast-body" id="chat-toast-body"></div>
+        </div>
       </div>
     `;
 
@@ -221,6 +234,11 @@ export class AppLayout {
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
           <span class="status-pill" id="status-text" role="status" aria-live="polite"></span>
+          <div class="view-bar-actions">
+            <button type="button" class="view-btn" id="btn-focus-mode" data-i18n-aria="focusMode" aria-label="${t('focusMode')}" title="${t('focusMode')}">
+              ${icon('fullscreen')}
+            </button>
+          </div>
         </div>
 
         <div class="game-layout">
@@ -471,6 +489,7 @@ export class AppLayout {
         case 'btn-leave-game':
           this.callbacks.onLeaveGame?.();
           this.switchView('home');
+          this.exitFocusMode();
           break;
         case 'btn-pix':
           this.openPixModal();
@@ -492,6 +511,15 @@ export class AppLayout {
           break;
         case 'confirm-cancel':
           this.closeConfirm(false);
+          break;
+        case 'btn-focus-mode':
+          this.toggleFocusMode();
+          break;
+        case 'chat-fab':
+          this.toggleChatFab();
+          break;
+        case 'chat-toast-close':
+          this.hideChatToast();
           break;
         default:
           break;
@@ -672,6 +700,87 @@ export class AppLayout {
       toast.classList.add('is-leaving');
       setTimeout(() => toast.remove(), 220);
     }, 3200);
+  }
+
+  // ---- Modo Foco / Tela Cheia ----
+  toggleFocusMode() {
+    const shell = this.container.querySelector('.app-shell');
+    const btn = this.container.querySelector('#btn-focus-mode');
+    if (!shell || !btn) return;
+    const isFocus = shell.classList.toggle('is-focus-mode');
+    btn.classList.toggle('is-active', isFocus);
+    btn.setAttribute('aria-pressed', String(isFocus));
+    btn.title = isFocus ? t('exitFocusMode') : t('focusMode');
+    btn.setAttribute('aria-label', isFocus ? t('exitFocusMode') : t('focusMode'));
+    btn.innerHTML = isFocus ? icon('fullscreen_exit') : icon('fullscreen');
+    // Notificar callback se existir
+    this.callbacks.onFocusModeChange?.(isFocus);
+  }
+
+  exitFocusMode() {
+    const shell = this.container.querySelector('.app-shell');
+    const btn = this.container.querySelector('#btn-focus-mode');
+    if (!shell || !btn) return;
+    if (shell.classList.contains('is-focus-mode')) {
+      shell.classList.remove('is-focus-mode');
+      btn.classList.remove('is-active');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.title = t('focusMode');
+      btn.setAttribute('aria-label', t('focusMode'));
+      btn.innerHTML = icon('fullscreen');
+      this.callbacks.onFocusModeChange?.(false);
+    }
+  }
+
+  // ---- Chat Flutuante (Mobile) ----
+  toggleChatFab() {
+    const fab = this.container.querySelector('#chat-fab');
+    const panel = this.container.querySelector('#chat-panel');
+    if (!fab || !panel) return;
+    const isOpen = !fab.classList.contains('hidden') && panel.style.display !== 'none';
+    // No mobile, alternar visibilidade do painel inline
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      panel.style.display = isOpen ? 'none' : 'flex';
+      fab.setAttribute('aria-expanded', String(!isOpen));
+    }
+  }
+
+  showChatToast(fromName, message) {
+    const toast = this.container.querySelector('#chat-toast');
+    const nameEl = this.container.querySelector('#chat-toast-name');
+    const bodyEl = this.container.querySelector('#chat-toast-body');
+    if (!toast || !nameEl || !bodyEl) return;
+    nameEl.textContent = fromName;
+    bodyEl.textContent = message;
+    toast.hidden = false;
+    // Forçar reflow para animação
+    toast.offsetHeight;
+    toast.classList.add('visible');
+    // Auto-esconder após 5s
+    clearTimeout(this._chatToastTimer);
+    this._chatToastTimer = setTimeout(() => this.hideChatToast(), 5000);
+  }
+
+  hideChatToast() {
+    const toast = this.container.querySelector('#chat-toast');
+    if (!toast) return;
+    toast.classList.remove('visible');
+    setTimeout(() => { toast.hidden = true; }, 250);
+    clearTimeout(this._chatToastTimer);
+  }
+
+  // Atualiza badge de mensagens não lidas no FAB
+  setChatUnreadCount(count) {
+    const badge = this.container.querySelector('#chat-fab-badge');
+    const fab = this.container.querySelector('#chat-fab');
+    if (!badge || !fab) return;
+    if (count > 0) {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.classList.add('visible');
+      fab.classList.remove('hidden');
+    } else {
+      badge.classList.remove('visible');
+    }
   }
 
   setStatus(text, isCheck = false) {

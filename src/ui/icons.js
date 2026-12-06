@@ -81,6 +81,15 @@ const ICONES = {
   view_in_ar: `
     <path d="m12 3.5 7.5 4.2v8.6L12 20.5 4.5 16.3V7.7L12 3.5Z" />
     <path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5" />`,
+
+  fullscreen: `
+    <path d="M8 4H4a2 2 0 0 0-2 2v4M16 4h4a2 2 0 0 1 2 2v4M4 16v4a2 2 0 0 0 2 2h4M16 16h4a2 2 0 0 0 2-2v-4" />`,
+
+  fullscreen_exit: `
+    <path d="M4 8V4a2 2 0 0 1 2-2h4M16 4h4a2 2 0 0 1 2 2v4M4 16h4a2 2 0 0 0 2 2v4M16 16v4a2 2 0 0 0-2 2h-4" />`,
+
+  chat: `
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />`,
 };
 
 export function icon(nome, classe = '') {
