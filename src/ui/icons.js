@@ -88,6 +88,9 @@ const ICONES = {
   fullscreen_exit: `
     <path d="M4 8V4a2 2 0 0 1 2-2h4M16 4h4a2 2 0 0 1 2 2v4M4 16h4a2 2 0 0 0 2 2v4M16 16v4a2 2 0 0 0-2 2h-4" />`,
 
+  menu: `
+    <path d="M4 7h16M4 12h16M4 17h16" />`,
+
   chat: `
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />`,
 };

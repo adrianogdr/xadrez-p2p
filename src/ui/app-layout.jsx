@@ -49,7 +49,11 @@ export class AppLayout {
               <span class="brand-name">Xadrez P2P</span>
             </button>
 
-            <div class="header-actions">
+            <button type="button" class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="header-menu">
+              ${icon('menu')}
+            </button>
+
+            <nav class="header-actions" id="header-menu" role="navigation" aria-label="Ações do cabeçalho">
               <div class="segmented segmented-lang" role="group" aria-label="Idioma">
                 <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">PT</button>
                 <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">EN</button>
@@ -65,7 +69,7 @@ export class AppLayout {
                 ${icon('school')}
                 <span class="header-btn-label" data-i18n="tutorial">Tutorial</span>
               </button>
-            </div>
+            </nav>
           </div>
         </header>
 
@@ -480,6 +484,12 @@ export class AppLayout {
         return;
       }
 
+      const hamburger = target.closest('#hamburger');
+      if (hamburger) {
+        this.toggleHamburger();
+        return;
+      }
+
       const actionBtn = target.closest('[data-action]');
       if (actionBtn) {
         const action = actionBtn.dataset.action;
@@ -809,6 +819,16 @@ export class AppLayout {
       btn.innerHTML = icon('fullscreen');
       this.callbacks.onFocusModeChange?.(false);
     }
+  }
+
+  // ---- Hamburger Menu (Header) ----
+  toggleHamburger() {
+    const hamburger = this.container.querySelector('#hamburger');
+    const menu = this.container.querySelector('#header-menu');
+    if (!hamburger || !menu) return;
+    const isOpen = menu.classList.toggle('is-open');
+    hamburger.setAttribute('aria-expanded', String(isOpen));
+    hamburger.innerHTML = isOpen ? icon('close') : icon('menu');
   }
 
   // ---- Chat Flutuante (Mobile) ----
