@@ -1,5 +1,5 @@
 // Sala de Xadrez P2P — adaptado do screenshare-web/sala.js
-// Usa Trystero para WebRTC + signaling (WebTorrent trackers)
+// Usa Trystero (v0.27+) para WebRTC + signaling (Nostr relays)
 import { joinRoom } from 'trystero'
 import { APP_ID, MAX_PARTICIPANTES, TURN_CONFIG, normalizarCodigo, gerarCodigo, linkDaSala } from '../config.js'
 
@@ -35,7 +35,8 @@ export class SalaXadrez extends EventTarget {
 
   get totalParticipantes() {
     if (!this.room) return 0
-    return 1 + Object.keys(this.room.getUsers()).length
+    const users = this.room.getUsers()
+    return Object.keys(users).length
   }
 
   get podeComecar() {
@@ -59,20 +60,26 @@ export class SalaXadrez extends EventTarget {
     return this.corAtribuida
   }
 
-
-
   async entrar() {
-    this.room = joinRoom(
-      {
-        appId: APP_ID,
-        maxUsers: MAX_PARTICIPANTES,
-        identity: 'none',
-        ...(TURN_CONFIG.length ? { turnConfig: TURN_CONFIG } : {})
+    const config = {
+      appId: APP_ID,
+      relayConfig: {
+        urls: [
+          'wss://relay.damus.io',
+          'wss://nostr.wine',
+          'wss://relay.nostr.band',
+          'wss://nostr.mom'
+        ],
+        redundancy: 3
       },
-      this.codigo
-    )
+      turnConfig: TURN_CONFIG.length ? TURN_CONFIG : undefined
+    }
 
-    this.room.onError((erro) => this._tratarErro(erro))
+    this.room = joinRoom(config, this.codigo)
+
+    // Aguardar conexão pronta
+    await this.room.ready
+    this.self = await this.room.getSelf()
 
     // Namespaces
     this.perfil = this.room.makeUserState('perfil', { ...PERFIL_INICIAL })
@@ -80,11 +87,11 @@ export class SalaXadrez extends EventTarget {
     this.comando = this.room.makeAction('comando')
     this.salaInfo = this.room.makeState('sala', { dono: null, cores: {}, iniciado: false })
 
-    await this.room.ready
-    this.self = await this.room.getSelf()
+    // Tratamento de erros
+    this.room.onError((erro) => this._tratarErro(erro))
 
     // Publicar meu perfil
-    await this.perfil.set({ ...this.meuPerfil, nome: this.nome, cor: this.corPreferida })
+    await this.perfil.set({ ...PERFIL_INICIAL, nome: this.nome, cor: this.corPreferida })
 
     // Dono define atribuição de cores
     if (this.souCriadorInicial && !this.salaInfo.get()?.dono) {
@@ -99,7 +106,7 @@ export class SalaXadrez extends EventTarget {
 
   async _definirDonosECores() {
     const users = this.room.getUsers()
-    const outrosIds = Object.keys(users)
+    const outrosIds = Object.keys(users).filter(id => id !== this.meuId)
     const todosIds = [this.meuId, ...outrosIds]
 
     // Atribuir cores: criador pega sua preferida, outro pega a restante
@@ -131,30 +138,29 @@ export class SalaXadrez extends EventTarget {
       if (estado) this._emitir('jogo-atualizado', estado)
     }, { replay: true })
 
-    // Participantes
-    this.room.onPeerJoin(() => this._emitirParticipantes(), { replay: true })
-    this.room.onPeerLeave(() => this._emitirParticipantes())
+    // Participantes - onUserJoin/onUserLeave para usuários (com replay para late join)
     this.room.onUserJoin(() => this._emitirParticipantes(), { replay: true })
     this.room.onUserLeave(() => {
       this._emitirParticipantes()
       this._emitir('adversario-saiu')
     })
 
-    // Comandos do adversário
-    this.comando.onMessage((dados, contexto) => {
-      if (!dados) return
+    // Comandos do adversário - usar onMessage do makeAction
+    this.comando.onMessage((data, context) => {
+      if (!data) return
       // Ignorar próprios comandos (echo)
-      if (contexto.userId === this.meuId) return
-      this._emitir('comando-recebido', { ...dados, de: contexto.userId })
+      if (context.userId === this.meuId) return
+      this._emitir('comando-recebido', { ...data, de: context.userId })
     })
 
-    // Erros de conexão
-    this.room.onPeerStream(() => {}, { replay: true }) // não usamos streams de vídeo
+    // Streams de vídeo não usadas
+    this.room.onPeerStream(() => {}, { replay: true })
   }
 
   _emitirParticipantes() {
     if (!this.room || !this.self) return
     const info = this.salaInfo.get()
+    const users = this.room.getUsers()
     const lista = [{
       id: this.self.userId,
       nome: this.nome,
@@ -162,11 +168,12 @@ export class SalaXadrez extends EventTarget {
       eu: true,
       pronto: this.meuPerfil.pronto
     }]
-    for (const [userId, peer] of Object.entries(this.room.getUsers())) {
+    for (const [userId, userInfo] of Object.entries(users)) {
+      if (userId === this.meuId) continue
       const perfil = this.perfil.get(userId) || {}
       lista.push({
         id: userId,
-        nome: perfil.nome || `Jogador ${userId.slice(-4)}`,
+        nome: perfil.nome || `Jogador ${String(userId).slice(-4).toUpperCase()}`,
         cor: info?.cores?.w === userId ? 'w' : info?.cores?.b === userId ? 'b' : null,
         eu: false,
         pronto: perfil.pronto || false
@@ -242,14 +249,15 @@ export class SalaXadrez extends EventTarget {
     if (erro.code === 'room-full') {
       this._emitir('sala-cheia')
     } else if (erro.code === 'peer-connect-failed') {
-      const peer = this.room?.getPeers()?.[erro.peerId]
+      const peers = this.room?.getPeers()
+      const peer = peers?.[erro.peerId]
       const userId = peer?.userId || null
       this._emitir('falha-conexao', {
         peerId: erro.peerId,
         userId,
         nome: userId ? this.nomeDoUsuario(userId) : '',
         codigo: String(userId || erro.peerId || '').slice(-4).toUpperCase(),
-        turnConfigurado: Boolean(erro.turnConfigured)
+        turnConfigurado: erro.turnConfigured
       })
     } else if (erro.code === 'relay-failed') {
       this._emitir('relay-falhou')
