@@ -335,6 +335,7 @@ function iniciarLocal() {
 }
 
 async function criarSala() {
+  const btn = $('#btn-create-room-config') || $('#btn-create-room');
   const nome = $('#remote-name-config')?.value?.trim() || $('#remote-name')?.value?.trim();
   if (!nome) {
     layout.setRemoteStatus(t('nomeObrigatorio'), 'error');
@@ -343,10 +344,20 @@ async function criarSala() {
 
   salvarNome(nome);
   const codigo = normalizarCodigo($('#room-code-config')?.value || $('#room-code')?.value) || gerarCodigo();
-  await conectarRemoto(nome, codigo, true);
+
+  // Loading no botão
+  const originalText = btn?.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = t('criandoSala'); }
+
+  try {
+    await conectarRemoto(nome, codigo, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = originalText || t('createRoom'); }
+  }
 }
 
 async function entrarSala() {
+  const btn = $('#btn-join-room-config') || $('#btn-join-room');
   const nome = $('#remote-name-config')?.value?.trim() || $('#remote-name')?.value?.trim();
   if (!nome) {
     layout.setRemoteStatus(t('nomeObrigatorio'), 'error');
@@ -360,7 +371,15 @@ async function entrarSala() {
   }
 
   salvarNome(nome);
-  await conectarRemoto(nome, codigo, false);
+
+  const originalText = btn?.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = t('conectandoSala'); }
+
+  try {
+    await conectarRemoto(nome, codigo, false);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = originalText || t('joinRoom'); }
+  }
 }
 
 // Entrar via tela de convite (join view)
@@ -413,6 +432,7 @@ async function conectarRemoto(nome, codigo, souCriador) {
       layout.toast(t('aguardando'), 'info');
     }
   } catch (erro) {
+    console.error('[criarSala/entrarSala] Erro:', erro);
     layout.setRemoteStatus(t('erroConectar', { msg: erro.message }), 'error');
     layout.toast(t('erroConectar', { msg: erro.message }), 'error');
     limparMotores();
