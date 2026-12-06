@@ -134,6 +134,9 @@ export class SalaXadrez extends EventTarget {
       cores,
       iniciado: false
     })
+
+    // Definir minha cor localmente já que o onChange ainda não está registrado
+    this.corAtribuida = this.corPreferida
   }
 
   _ligarEventos() {
