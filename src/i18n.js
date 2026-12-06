@@ -133,6 +133,14 @@ export const translations = {
     novaPartidaIniciada: 'Nova partida iniciada!',
     salaAguardando: 'Sala {codigo} · aguardando adversário',
 
+    // ---------- Entrar na Sala ----------
+    joinRoom: 'Entrar na Sala',
+    joinTitle: 'Entrar na Partida',
+    joinSubtitle: 'Você foi convidado para uma partida. Digite seu nome para entrar.',
+    roomCodeLabel: 'Código da sala',
+    joinBtn: 'Entrar na Sala',
+    joinHint: 'Sem cadastro · Conexão direta P2P',
+
     // ---------- Compartilhar ----------
     shareTitle: 'Compartilhar Sala',
     shareDesc: 'Envie o link ou escaneie o QR Code para conectar outro jogador diretamente.',
@@ -356,6 +364,14 @@ export const translations = {
     revancheRecusada: 'Rematch declined',
     novaPartidaIniciada: 'New match started!',
     salaAguardando: 'Room {codigo} · waiting for opponent',
+
+    // ---------- Join Room ----------
+    joinRoom: 'Join Room',
+    joinTitle: 'Join Match',
+    joinSubtitle: 'You were invited to a match. Enter your name to join.',
+    roomCodeLabel: 'Room code',
+    joinBtn: 'Join Room',
+    joinHint: 'No sign-up · Direct P2P connection',
 
     // ---------- Share ----------
     shareTitle: 'Share Room',

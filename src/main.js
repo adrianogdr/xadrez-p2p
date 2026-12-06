@@ -62,6 +62,7 @@ async function init() {
     onStartLocal: iniciarLocal,
     onCreateRoom: criarSala,
     onJoinRoom: entrarSala,
+    onJoinConfirm: entrarSalaViaConvite,
     onShareRoom: compartilharSala,
     onLeaveGame: sairDaPartida,
     onTutorialOpen: abrirPrimeiraLicao,
@@ -355,6 +356,26 @@ async function entrarSala() {
   const codigo = extrairCodigo($('room-code')?.value);
   if (!codigo || codigo.length < 4) {
     layout.setRemoteStatus(t('codigoInvalido'), 'error');
+    return;
+  }
+
+  salvarNome(nome);
+  await conectarRemoto(nome, codigo, false);
+}
+
+// Entrar via tela de convite (join view)
+async function entrarSalaViaConvite() {
+  const nome = $('#join-name')?.value?.trim();
+  const codigoEl = $('#join-room-code');
+  const codigo = codigoEl ? extrairCodigo(codigoEl.textContent) : '';
+
+  if (!nome) {
+    layout.toast(t('nomeObrigatorio'), 'error');
+    return;
+  }
+
+  if (!codigo || codigo.length < 4) {
+    layout.toast(t('codigoInvalido'), 'error');
     return;
   }
 
@@ -894,7 +915,9 @@ function tratarParametrosUrl() {
   const codigo = extrairCodigo(new URLSearchParams(location.search).get('sala') || '');
   if (!codigo) return;
 
-  layout.selectMode('remoto');
+  // Abre a tela dedicada de "Entrar na Sala" com o código pré-preenchido
+  layout.openJoinRoom(codigo);
+  // Também preenche o campo no painel remoto (fallback se voltar para home)
   const input = $('room-code');
   if (input) input.value = codigo;
   restaurarNome();

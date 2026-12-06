@@ -6,7 +6,7 @@ import { i18n, t } from '../i18n.js';
 import { themeManager } from '../theme.js';
 import { icon } from './icons.js';
 
-const VIEWS = ['home', 'game', 'tutorial'];
+const VIEWS = ['home', 'game', 'tutorial', 'join'];
 const MODES = ['solo', 'local', 'remoto'];
 
 export class AppLayout {
@@ -73,6 +73,7 @@ export class AppLayout {
           ${this.renderHome()}
           ${this.renderGame()}
           ${this.renderTutorial()}
+          ${this.renderJoin()}
         </main>
 
         <footer class="site-footer">
@@ -351,6 +352,40 @@ export class AppLayout {
     `;
   }
 
+  renderJoin() {
+    return `
+      <section class="view" id="view-join" aria-label="${t('joinRoom')}">
+        <div class="view-bar">
+          <button type="button" class="btn btn-ghost" data-action="home">
+            ${icon('arrow_back')}
+            <span data-i18n="back">Voltar</span>
+          </button>
+          <span class="view-bar-title" data-i18n="joinRoom">Entrar na Sala</span>
+        </div>
+
+        <div class="join-layout">
+          <div class="join-card">
+            <div class="join-icon">${icon('hub')}</div>
+            <h2 class="join-title" data-i18n="joinTitle">Entrar na Partida</h2>
+            <p class="join-subtitle" data-i18n="joinSubtitle">Você foi convidado para uma partida. Digite seu nome para entrar.</p>
+
+            <div class="join-info">
+              <span class="join-label" data-i18n="roomCodeLabel">Código da sala</span>
+              <span class="join-code font-mono" id="join-room-code">—</span>
+            </div>
+
+            <div class="join-form">
+              <input type="text" class="input" id="join-name" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname" aria-label="Seu nome" autocapitalize="words">
+              <button type="button" class="btn btn-primary btn-block" id="btn-join-confirm" data-i18n="joinBtn">Entrar na Sala</button>
+            </div>
+
+            <p class="join-hint" data-i18n="joinHint">Sem cadastro · Conexão direta P2P</p>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   renderPixModal() {
     return `
       <div class="modal-overlay" id="pix-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pix-modal-title">
@@ -521,6 +556,9 @@ export class AppLayout {
         case 'chat-toast-close':
           this.hideChatToast();
           break;
+        case 'btn-join-confirm':
+          this.callbacks.onJoinConfirm?.();
+          break;
         default:
           break;
       }
@@ -594,6 +632,17 @@ export class AppLayout {
     this.callbacks.onLeaveGame?.();
     this.switchView('tutorial');
     this.callbacks.onTutorialOpen?.();
+  }
+
+  openJoinRoom(codigo) {
+    const codeEl = this.container.querySelector('#join-room-code');
+    const nameInput = this.container.querySelector('#join-name');
+    if (codeEl) codeEl.textContent = codigo;
+    if (nameInput) {
+      nameInput.value = '';
+      nameInput.focus();
+    }
+    this.switchView('join');
   }
 
   selectMode(mode) {
