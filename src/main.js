@@ -336,8 +336,8 @@ function iniciarLocal() {
 
 async function criarSala() {
   console.log('[criarSala] === INICIADO ===')
-  const btn = $('#btn-create-room-config') || $('#btn-create-room');
-  const inputName = $('#remote-name-config') || $('#remote-name');
+  const btn = $('btn-create-room-config') || $('btn-create-room');
+  const inputName = $('remote-name-config') || $('remote-name');
   const activeView = document.querySelector('.view.is-active')?.id;
   console.log('[criarSala] activeView:', activeView)
   console.log('[criarSala] btn element:', btn)
@@ -352,7 +352,7 @@ async function criarSala() {
   }
 
   salvarNome(nome);
-  const codigo = normalizarCodigo($('#room-code-config')?.value || $('#room-code')?.value) || gerarCodigo();
+  const codigo = normalizarCodigo($('room-code-config')?.value || $('room-code')?.value) || gerarCodigo();
 
   // Loading no botão
   const originalText = btn?.textContent;
@@ -367,8 +367,8 @@ async function criarSala() {
 
 async function entrarSala() {
   console.log('[entrarSala] === INICIADO ===')
-  const btn = $('#btn-join-room-config') || $('#btn-join-room');
-  const inputName = $('#remote-name-config') || $('#remote-name');
+  const btn = $('btn-join-room-config') || $('btn-join-room');
+  const inputName = $('remote-name-config') || $('remote-name');
   const activeView = document.querySelector('.view.is-active')?.id;
   console.log('[entrarSala] activeView:', activeView)
   console.log('[entrarSala] btn element:', btn)
@@ -382,7 +382,7 @@ async function entrarSala() {
     return;
   }
 
-  const codigo = extrairCodigo($('#room-code-config')?.value || $('#room-code')?.value);
+  const codigo = extrairCodigo($('room-code-config')?.value || $('room-code')?.value);
   if (!codigo || codigo.length < 4) {
     layout.setRemoteStatus(t('codigoInvalido'), 'error');
     return;
@@ -402,8 +402,8 @@ async function entrarSala() {
 
 // Entrar via tela de convite (join view)
 async function entrarSalaViaConvite() {
-  const nome = $('#join-name')?.value?.trim();
-  const codigoEl = $('#join-room-code');
+  const nome = $('join-name')?.value?.trim();
+  const codigoEl = $('join-room-code');
   const codigo = codigoEl ? extrairCodigo(codigoEl.textContent) : '';
 
   if (!nome) {
