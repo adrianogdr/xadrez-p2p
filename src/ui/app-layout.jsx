@@ -1,308 +1,699 @@
 // src/ui/app-layout.jsx
+// Layout único do app — fiel aos arquivos de referência:
+// desktop (header em 1 linha, hero centralizado, 3 cartões, painel) e
+// mobile (header em 2 linhas, cartões compactos, painel empilhado).
 import { i18n, t } from '../i18n.js';
 import { themeManager } from '../theme.js';
+
+const VIEWS = ['home', 'game', 'tutorial'];
+const MODES = ['solo', 'local', 'remoto'];
 
 export class AppLayout {
   constructor(container, callbacks = {}) {
     this.container = container;
     this.callbacks = callbacks;
-    this.currentView = 'modes';
+    this.currentView = 'home';
     this.currentMode = 'solo';
     this.modalResolve = null;
+    this.modalReject = null;
+    this.pixPayload = '';
+    this.pixQr = '';
+
     this.render();
     this.bindEvents();
+    this.syncSelectors();
+    this.applyI18n();
+
+    i18n.subscribe(() => {
+      this.applyI18n();
+      this.syncSelectors();
+      this.callbacks.onLanguageChange?.();
+    });
+    themeManager.subscribe(() => this.syncSelectors());
   }
 
+  // ------------------------------------------------------------
+  // Render
+  // ------------------------------------------------------------
   render() {
     this.container.innerHTML = `
-      <div class="app" data-theme="wood">
-        <!-- Header -->
-        <header class="header">
+      <div class="app-shell">
+        <header class="site-header">
           <div class="header-inner">
-            <div class="brand">
-              <div class="brand-icon"><span class="material-symbols-outlined">chess</span></div>
-              <span class="brand-text" data-i18n="appTitle">Xadrez P2P</span>
+            <button type="button" class="brand" data-action="home" aria-label="Xadrez P2P">
+              <span class="brand-logo"><span class="material-symbols-outlined">chess</span></span>
+              <span class="brand-name">Xadrez P2P</span>
+            </button>
+
+            <div class="header-actions">
+              <div class="segmented segmented-lang" role="group" aria-label="Idioma">
+                <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">
+                  <span class="lang-flag">🇧🇷</span><span>PT</span>
+                  <span class="material-symbols-outlined lang-check">check</span>
+                </button>
+                <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">
+                  <span class="lang-flag">🇺🇸</span><span>EN</span>
+                  <span class="material-symbols-outlined lang-check">check</span>
+                </button>
+              </div>
+
+              <div class="segmented segmented-theme" role="group" aria-label="Tema visual">
+                <button type="button" class="seg-btn" data-set-theme="claro" aria-pressed="false" data-i18n="temaClaro">Claro</button>
+                <button type="button" class="seg-btn" data-set-theme="marrom" aria-pressed="false" data-i18n="temaMarrom">Marrom</button>
+                <button type="button" class="seg-btn" data-set-theme="escuro" aria-pressed="false" data-i18n="temaEscuro">Escuro</button>
+              </div>
+
+              <button type="button" class="header-btn header-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
+                <span class="material-symbols-outlined">school</span>
+                <span class="header-btn-label" data-i18n="tutorial">Tutorial</span>
+              </button>
             </div>
-            <div class="selectors" id="header-selectors"></div>
           </div>
         </header>
 
-        <!-- Main -->
-        <main class="main" id="main-content">
-          <!-- Tabs Navigation -->
-          <nav class="tabs" id="tabs-nav" role="tablist" aria-label="Views">
-            <button class="tab active" data-view="modes" role="tab" aria-selected="true"><span data-i18n="modesTab">Modos</span></button>
-            <button class="tab" data-view="game" role="tab" aria-selected="false"><span data-i18n="gameTab">Partida</span></button>
-            <button class="tab" data-view="tutorial" role="tab" aria-selected="false"><span data-i18n="tutorialTab">Tutorial</span></button>
-            <button class="tab" data-view="share" role="tab" aria-selected="false"><span data-i18n="shareTab">Compartilhar</span></button>
-          </nav>
-
-          <!-- View: Modos -->
-          <section id="view-modes" class="view-panel active" role="tabpanel" aria-labelledby="modes-tab">
-            <div id="modes-content"></div>
-          </section>
-
-          <!-- View: Partida -->
-          <section id="view-game" class="view-panel" hidden role="tabpanel" aria-labelledby="game-tab">
-            <div id="game-content"></div>
-          </section>
-
-          <!-- View: Tutorial -->
-          <section id="view-tutorial" class="view-panel" hidden role="tabpanel" aria-labelledby="tutorial-tab">
-            <div id="tutorial-content"></div>
-          </section>
-
-          <!-- View: Compartilhar -->
-          <section id="view-share" class="view-panel" hidden role="tabpanel" aria-labelledby="share-tab">
-            <div id="share-content"></div>
-          </section>
+        <main class="main-content">
+          ${this.renderHome()}
+          ${this.renderGame()}
+          ${this.renderTutorial()}
         </main>
 
-        <!-- Toasts -->
-        <div class="toasts" id="toasts" aria-live="polite"></div>
-
-        <!-- Modals -->
-        <div class="modal-overlay" id="modal-confirm" hidden>
-          <div class="modal">
-            <header class="modal-header"><h3 id="modal-title"></h3><button class="modal-close" id="modal-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></header>
-            <div class="modal-body"><p id="modal-text"></p></div>
-            <footer class="modal-footer"><button class="btn btn-secondary" id="modal-cancel" data-i18n="cancel">Cancelar</button><button class="btn btn-primary" id="modal-ok" data-i18n="confirm">Confirmar</button></footer>
+        <footer class="site-footer">
+          <div class="footer-inner">
+            <span class="footer-note" data-i18n="footerNote">Sem cadastro · Roda 100% no navegador</span>
+            <button type="button" class="footer-btn" id="btn-pix">
+              <span class="material-symbols-outlined">local_cafe</span>
+              <span data-i18n="supportBtn">Apoiar o projeto (Pix)</span>
+            </button>
           </div>
+        </footer>
+
+        ${this.renderPixModal()}
+        ${this.renderShareModal()}
+        ${this.renderConfirmModal()}
+
+        <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+      </div>
+    `;
+
+    document.querySelector('.brand-name').textContent = t('appTitle');
+  }
+
+  renderHome() {
+    return `
+      <section class="view is-active" id="view-home" aria-label="Início">
+        <div class="home">
+          <div class="hero">
+            <h1 class="hero-title" data-i18n="headline">Escolha como quer jogar</h1>
+            <p class="hero-sub" data-i18n="subtitle">Jogue solo contra IA, local no mesmo aparelho ou online P2P sem servidor.</p>
+          </div>
+
+          <div class="modes-grid" role="group" aria-label="Modos de jogo">
+            <button type="button" class="mode-card is-selected" data-mode="solo">
+              <span class="mode-top">
+                <span class="mode-icon"><span class="material-symbols-outlined">smart_toy</span></span>
+                <span class="badge" data-i18n="badgeOffline">Offline</span>
+              </span>
+              <span class="mode-body">
+                <span class="mode-title" data-i18n="soloTitle">Solo vs IA</span>
+                <span class="mode-desc" data-i18n="soloDesc">Stockfish no navegador com 20 níveis de dificuldade.</span>
+              </span>
+            </button>
+
+            <button type="button" class="mode-card" data-mode="local">
+              <span class="mode-top">
+                <span class="mode-icon"><span class="material-symbols-outlined">group</span></span>
+                <span class="badge" data-i18n="badgeOffline">Offline</span>
+              </span>
+              <span class="mode-body">
+                <span class="mode-title" data-i18n="localTitle">PvP Local</span>
+                <span class="mode-desc" data-i18n="localDesc">Dois jogadores alternando lances no mesmo tabuleiro (hotseat).</span>
+              </span>
+            </button>
+
+            <button type="button" class="mode-card" data-mode="remoto">
+              <span class="mode-top">
+                <span class="mode-icon"><span class="material-symbols-outlined">hub</span></span>
+                <span class="badge" data-i18n="badgeOnline">Online P2P</span>
+              </span>
+              <span class="mode-body">
+                <span class="mode-title" data-i18n="remoteTitle">PvP Remoto</span>
+                <span class="mode-desc" data-i18n="remoteDesc">WebRTC P2P — link de convite e chat direto, sem servidor.</span>
+              </span>
+            </button>
+          </div>
+
+          <section class="config-panel" aria-label="Configuração do modo">
+            <div class="cfg-panel" id="cfg-solo">
+              <div class="cfg-head">
+                <span class="cfg-title" data-i18n="cfgSolo">Configurar Partida Solo</span>
+                <span class="cfg-hint" id="solo-elo">Nível 10 · Elo ~1600</span>
+              </div>
+              <input id="solo-range" type="range" min="1" max="20" value="10" aria-label="Nível da IA">
+              <label class="check-row">
+                <input type="checkbox" id="solo-white" checked>
+                <span data-i18n="playWhite">Jogar com as peças brancas</span>
+              </label>
+              <button type="button" class="btn btn-primary btn-block" id="btn-start-solo" data-i18n="startSolo">Iniciar Partida</button>
+            </div>
+
+            <div class="cfg-panel" id="cfg-local" hidden>
+              <div class="cfg-head">
+                <span class="cfg-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
+              </div>
+              <p class="cfg-text" data-i18n="cfgLocalDesc">Vocês alternam lances no mesmo tabuleiro. Clique para começar.</p>
+              <button type="button" class="btn btn-primary btn-block" id="btn-start-local" data-i18n="startLocal">Começar Partida</button>
+            </div>
+
+            <div class="cfg-panel" id="cfg-remoto" hidden>
+              <div class="cfg-head">
+                <span class="cfg-title" data-i18n="cfgRemote">PvP Remoto — WebRTC P2P</span>
+              </div>
+              <div class="cfg-grid">
+                <input type="text" id="remote-name" class="input" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname">
+                <input type="text" id="room-code" class="input font-mono" data-i18n-placeholder="codigoSalaPlaceholder" placeholder="Código da sala (opcional)" autocomplete="off" autocapitalize="characters">
+              </div>
+              <button type="button" class="btn btn-primary btn-block" id="btn-create-room" data-i18n="createRoom">Criar e Compartilhar Link</button>
+              <button type="button" class="btn btn-secondary btn-block" id="btn-join-room" data-i18n="joinRoom">Entrar em uma Sala</button>
+              <p class="cfg-text" id="status-remote" role="status" aria-live="polite"></p>
+            </div>
+          </section>
         </div>
-        <div class="modal-overlay" id="modal-share" hidden>
-          <div class="modal">
-            <header class="modal-header"><h3 data-i18n="shareTitle">Compartilhar</h3><button class="modal-close" id="share-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></header>
-            <div class="modal-body">
-              <div id="share-qr" class="qr-placeholder"></div>
-              <p class="text-center text-sm text-muted" data-i18n="shareHint">Escaneie ou copie o link</p>
-              <div style="display:flex;gap:0.5rem"><input id="share-link" readonly class="input" aria-label="Link"><button class="btn btn-primary" id="copy-link" data-i18n="copyLink">Copiar</button></div>
+      </section>
+    `;
+  }
+
+  renderGame() {
+    return `
+      <section class="view" id="view-game" aria-label="Partida">
+        <div class="view-bar">
+          <button type="button" class="btn btn-ghost" data-action="home">
+            <span class="material-symbols-outlined">arrow_back</span>
+            <span data-i18n="back">Voltar</span>
+          </button>
+          <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
+          <span class="status-pill" id="status-text" role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="game-layout">
+          <div class="board-area">
+            <div class="player-bar" id="opp-bar">
+              <div class="player-main">
+                <span class="player-avatar"><span class="material-symbols-outlined">person</span></span>
+                <span class="player-info">
+                  <span class="player-name" id="opp-name">—</span>
+                  <span class="player-captured" id="opp-captured"></span>
+                </span>
+              </div>
+              <span class="player-timer" id="opp-timer">--:--</span>
+            </div>
+
+            <div class="board-container"><div id="board"></div></div>
+
+            <div class="player-bar is-active" id="my-bar">
+              <div class="player-main">
+                <span class="player-avatar"><span class="material-symbols-outlined">person</span></span>
+                <span class="player-info">
+                  <span class="player-name" id="my-name">—</span>
+                  <span class="player-captured" id="my-captured"></span>
+                </span>
+              </div>
+              <span class="player-timer" id="my-timer">--:--</span>
+            </div>
+
+            <div class="think-panel" id="ia-panel" hidden>
+              <div class="think-head">
+                <span><span class="material-symbols-outlined">psychology</span> <span data-i18n="iaPensando">IA pensando...</span></span>
+                <span id="ia-detail"></span>
+              </div>
+              <div class="think-track"><div class="think-bar" id="ia-bar"></div></div>
+            </div>
+          </div>
+
+          <aside class="game-sidebar">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title" data-i18n="historyTitle">Lances</span>
+                <span class="panel-meta" id="latency">P2P · 0 ms</span>
+              </div>
+              <div class="moves-list" id="history-list"><span class="move-empty">—</span></div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btn-share-game" data-i18n="shareBtn">Compartilhar</button>
+                <button type="button" class="btn btn-secondary" id="btn-leave-game" data-i18n="leaveBtn">Sair</button>
+              </div>
+            </div>
+
+            <div class="panel" id="chat-panel">
+              <div class="panel-head">
+                <span class="panel-title" data-i18n="chatTitle">Chat</span>
+              </div>
+              <div class="chat-list" id="chat-msgs"></div>
+              <form class="chat-form" id="chat-form" autocomplete="off">
+                <input type="text" class="input" id="chat-input" data-i18n-placeholder="chatPlaceholder" placeholder="Mensagem..." aria-label="Mensagem">
+                <button type="submit" class="btn btn-primary" data-i18n="chatSend">Enviar</button>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </section>
+    `;
+  }
+
+  renderTutorial() {
+    return `
+      <section class="view" id="view-tutorial" aria-label="Tutorial">
+        <div class="view-bar">
+          <button type="button" class="btn btn-ghost" data-action="home">
+            <span class="material-symbols-outlined">arrow_back</span>
+            <span data-i18n="back">Voltar</span>
+          </button>
+          <span class="view-bar-title" data-i18n="tutorial">Tutorial</span>
+        </div>
+
+        <div class="tutorial-layout">
+          <nav class="tutorial-nav" aria-label="Lições">
+            <button type="button" class="tut-btn is-active" data-lesson="basico">
+              <span class="material-symbols-outlined">flag</span><span data-i18n="tutBasico">Básico</span>
+            </button>
+            <button type="button" class="tut-btn" data-lesson="especiais">
+              <span class="material-symbols-outlined">star</span><span data-i18n="tutEspeciais">Especiais</span>
+            </button>
+            <button type="button" class="tut-btn" data-lesson="xeque">
+              <span class="material-symbols-outlined">shield</span><span data-i18n="tutXeque">Xeque/Mate</span>
+            </button>
+            <button type="button" class="tut-btn" data-lesson="estrategia">
+              <span class="material-symbols-outlined">psychology</span><span data-i18n="tutEstrategia">Estratégia</span>
+            </button>
+            <button type="button" class="tut-btn" data-lesson="pratica">
+              <span class="material-symbols-outlined">sports_esports</span><span data-i18n="tutPratica">Prática</span>
+            </button>
+          </nav>
+
+          <div class="tutorial-main">
+            <div class="board-container board-static"><div id="tut-board"></div></div>
+
+            <div class="tutorial-content">
+              <div class="tut-text" id="tut-content"></div>
+              <div class="tut-footer">
+                <button type="button" class="btn btn-secondary" id="tut-prev" disabled data-i18n="prev">Anterior</button>
+                <button type="button" class="btn btn-primary" id="tut-next" data-i18n="next">Próximo</button>
+              </div>
             </div>
           </div>
         </div>
-        <div class="modal-overlay" id="modal-pix" hidden>
-          <div class="modal">
-            <header class="modal-header"><h3 data-i18n="pixTitle">Apoiar via Pix</h3><button class="modal-close" id="pix-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></header>
-            <div class="modal-body">
-              <p class="text-sm text-muted" data-i18n="pixDesc">Se quiser apoiar, use o Pix:</p>
-              <div style="display:flex;gap:0.5rem"><input id="pix-code" readonly class="input font-mono text-sm" value="00020126360014br.gov.bcb.pix0114apoio@xadrezp2p"><button class="btn btn-primary" id="copy-pix" data-i18n="copy">Copiar</button></div>
-            </div>
+      </section>
+    `;
+  }
+
+  renderPixModal() {
+    return `
+      <div class="modal-overlay" id="pix-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pix-modal-title">
+        <div class="modal">
+          <div class="modal-head">
+            <h3 class="modal-title" id="pix-modal-title" data-i18n="supportTitle">Apoie o Xadrez P2P</h3>
+            <button type="button" class="modal-close" data-close-modal="pix-modal" data-i18n-aria="close" aria-label="Fechar">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <p class="modal-text" data-i18n="supportDesc">Se você gosta do projeto, considere um café via Pix Copia e Cola:</p>
+          <div class="modal-qr" id="pix-qr" hidden></div>
+          <div class="copy-row">
+            <input type="text" class="input font-mono" id="pix-code" readonly aria-label="Código Pix">
+            <button type="button" class="btn btn-primary" id="copy-pix" data-i18n="copy">Copiar</button>
           </div>
         </div>
       </div>
     `;
-
-    this.renderViews();
-    this.injectSelectors();
   }
 
-  renderViews() {
-    // Modos
-    document.getElementById('modes-content').innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr;gap:1rem;margin-bottom:1.5rem">
-      <div class="modes-grid" role="group" aria-label="${t('modesLabel')}">
-        <button class="mode-card" data-mode="solo">
-          <div class="card-header">
-            <span class="mode-icon" style="background:var(--accent);color:white"><span class="material-symbols-outlined">smart_toy</span></span>
-            <span class="card-badge" data-i18n="badgeOffline">Offline</span>
+  renderShareModal() {
+    return `
+      <div class="modal-overlay" id="share-modal" hidden role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+        <div class="modal">
+          <div class="modal-head">
+            <h3 class="modal-title" id="share-modal-title" data-i18n="shareTitle">Compartilhar Sala</h3>
+            <button type="button" class="modal-close" data-close-modal="share-modal" data-i18n-aria="close" aria-label="Fechar">
+              <span class="material-symbols-outlined">close</span>
+            </button>
           </div>
-          <h3 class="card-title" data-i18n="soloTitle">Solo vs IA</h3>
-          <p class="text-muted" data-i18n="soloDesc">Stockfish no navegador • 20 níveis</p>
-        </button>
-        <button class="mode-card" data-mode="local">
-          <div class="card-header">
-            <span class="mode-icon" style="background:var(--surface-hover);border:1px solid var(--border)"><span class="material-symbols-outlined">group</span></span>
-            <span class="card-badge" data-i18n="badgeOffline">Offline</span>
-          </div>
-          <h3 class="card-title" data-i18n="localTitle">PvP Local</h3>
-          <p class="text-muted" data-i18n="localDesc">Dois jogadores no mesmo tabuleiro (hotseat)</p>
-        </button>
-        <button class="mode-card" data-mode="remote">
-          <div class="card-header">
-            <span class="mode-icon" style="background:var(--warning);color:white"><span class="material-symbols-outlined">hub</span></span>
-            <span class="card-badge" style="background:var(--warning)">Online</span>
-          </div>
-          <h3 class="card-title" data-i18n="remoteTitle">PvP Remoto</h3>
-          <p class="text-muted" data-i18n="remoteDesc">WebRTC P2P • Link de convite + chat</p>
-        </button>
-      </div>
-
-      <!-- Config Solo -->
-      <div class="card" id="cfg-solo">
-        <div class="card-header"><h3 class="card-title" data-i18n="cfgSolo">Configurar Solo</h3><span class="text-muted font-mono" id="elo-label">Nível 10 · Elo ~1600</span></div>
-        <input type="range" id="solo-range" min="1" max="20" value="10" class="range" aria-label="Nível">
-        <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer"><input type="checkbox" id="solo-white" checked><span data-i18n="playWhite">Jogar com brancas</span></label>
-        <div style="margin-top:0.5rem"><button class="btn btn-primary" style="width:100%" id="btn-start-solo" data-i18n="startSolo">Iniciar</button></div>
-      </div>
-      <div class="card" id="cfg-local" hidden><h3 class="card-title" data-i18n="cfgLocal">PvP Local</h3><p class="text-sm text-muted" data-i18n="cfgLocalDesc">Alternem lances no mesmo tabuleiro</p><button class="btn btn-primary" style="width:100%" id="btn-start-local" data-i18n="startLocal">Começar</button></div>
-      <div class="card" id="cfg-remote" hidden><h3 class="card-title" data-i18n="cfgRemote">PvP Remoto</h3><div style="display:grid;gap:0.5rem;grid-template-columns:1fr"><input id="remote-name" placeholder="Seu nome" class="input"><input id="room-code" placeholder="Código (opcional)" class="input font-mono"></div><button class="btn btn-primary" style="width:100%;margin-top:0.5rem" id="btn-create-room" data-i18n="createRoom">Criar Sala</button></div>
-    `;
-
-    // Game View
-    document.getElementById('game-content').innerHTML = `
-      <div style="display:grid;gap:1rem;grid-template-columns:1fr">
-        @media(min-width:900px){.game-grid{grid-template-columns:1fr 300px}}
-      <div class="game-grid">
-        <div>
-          <div class="card" style="padding:0.75rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
-            <div style="display:flex;align-items:center;gap:0.5rem"><div class="board-avatar"><span class="material-symbols-outlined">person</span></div><div><div id="opp-name" class="font-medium">Aguardando...</div><div class="text-sm text-muted" id="opp-captured">Capturadas: —</div></div></div>
-            <div class="font-mono text-lg" id="opp-timer">10:00</div>
-          </div>
-          <div class="board-wrap"><div id="board" class="board-svg" role="grid" aria-label="Tabuleiro"></div></div>
-          <div class="card" style="padding:0.75rem;display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:0.5rem"><div class="board-avatar"><span class="material-symbols-outlined">person</span></div><div><div id="my-name" class="font-medium">Você</div><div class="text-sm text-muted" id="my-captured">Capturadas: —</div></div></div>
-            <div class="font-mono text-lg" id="my-timer">10:00</div>
+          <p class="modal-text" data-i18n="shareDesc">Envie o link ou escaneie o QR Code para conectar outro jogador diretamente.</p>
+          <div class="modal-qr" id="share-qr"></div>
+          <div class="copy-row">
+            <input type="text" class="input font-mono" id="share-link" readonly aria-label="Link da sala">
+            <button type="button" class="btn btn-primary" id="copy-link" data-i18n="copy">Copiar</button>
           </div>
         </div>
-        <aside>
-          <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem"><h3 class="card-title" data-i18n="historyTitle">Lances</h3><span class="text-sm font-mono text-primary" id="latency">P2P · 0ms</span></div><div class="text-sm font-mono" id="history-list" style="background:var(--bg);border:1px solid var(--border);border-radius:0.5rem;padding:0.75rem;min-height:4rem"><span class="text-muted">—</span></div><div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-secondary flex-1" id="btn-share-game" data-i18n="shareBtn">Compartilhar</button><button class="btn btn-ghost" id="btn-leave-game" data-i18n="leaveBtn">Sair</button></div></div>
-          <div class="card" style="margin-top:0.5rem"><div style="display:flex;justify-content:space-between;margin-bottom:0.5rem"><h3 class="card-title" data-i18n="chatTitle">Chat</h3></div><div id="chat-msgs" style="max-height:12rem;overflow-y:auto;display:flex;flex-direction:column;gap:0.5rem;padding:0.5rem 0"></div><form id="chat-form" style="display:flex;gap:0.5rem;margin-top:0.5rem"><input id="chat-input" class="input" placeholder="Mensagem..." aria-label="Mensagem" autocomplete="off"><button class="btn btn-primary" type="submit" data-i18n="chatSend">Enviar</button></form></div>
-        </aside>
-      </div>
-    `;
-
-    // Tutorial
-    document.getElementById('tutorial-content').innerHTML = `
-      <div style="display:grid;gap:1rem;grid-template-columns:1fr">
-        @media(min-width:768px){.tut-grid{grid-template-columns:180px 1fr}}
-      <div class="tut-grid">
-        <nav style="background:var(--surface-hover);border-radius:0.5rem;padding:0.5rem;display:flex;flex-direction:column;gap:0.25rem;max-height:60vh;overflow:auto" aria-label="Lição">
-          <button class="tut-btn active" data-lesson="basico"><span class="material-symbols-outlined">flag</span><span data-i18n="tutBasico">Básico</span></button>
-          <button class="tut-btn" data-lesson="especiais"><span class="material-symbols-outlined">star</span><span data-i18n="tutEspeciais">Especiais</span></button>
-          <button class="tut-btn" data-lesson="xeque"><span class="material-symbols-outlined">shield</span><span data-i18n="tutXeque">Xeque/Mate</span></button>
-          <button class="tut-btn" data-lesson="estrategia"><span class="material-symbols-outlined">psychology</span><span data-i18n="tutEstrategia">Estratégia</span></button>
-          <button class="tut-btn" data-lesson="pratica"><span class="material-symbols-outlined">sports_esports</span><span data-i18n="tutPratica">Prática</span></button>
-        </nav>
-        <div style="background:var(--surface);border:1px solid var(--border);border-radius:0.5rem;padding:1.5rem" id="tut-content"></div>
-        <div style="display:flex;justify-content:space-between;margin-top:1rem"><button class="btn btn-secondary" id="tut-prev" disabled data-i18n="prev">Anterior</button><button class="btn btn-primary" id="tut-next" data-i18n="next">Próximo</button></div>
-      </div>
-    `;
-
-    // Share
-    document.getElementById('share-content').innerHTML = `
-      <div style="display:grid;gap:1rem;grid-template-columns:1fr">
-        @media(min-width:768px){.share-grid{grid-template-columns:1fr 1fr}}
-      <div class="card"><h3 class="card-title" data-i18n="shareTitle">Compartilhar Sala</h3><p class="text-sm text-muted" data-i18n="shareDesc">Envie o link ou escaneie o QR</p><div class="text-sm font-mono text-primary" id="share-link">https://xadrez-p2p.local/sala/—</div><button class="btn btn-primary" style="width:100%;margin-top:0.5rem" id="copy-share" data-i18n="copyLink">Copiar Link</button></div>
-      <div class="card"><h3 class="card-title" data-i18n="pixTitle">Apoiar via Pix</h3><p class="text-sm text-muted" data-i18n="pixDesc">Projeto open-source. Apoie com um café:</p><div class="text-xs font-mono" style="background:var(--bg);border:1px solid var(--border);border-radius:0.5rem;padding:0.75rem;word-break:break-all" id="pix-code">00020126360014br.gov.bcb.pix0114apoio@xadrezp2p</div><button class="btn btn-secondary" style="width:100%;margin-top:0.5rem" id="copy-pix" data-i18n="copy">Copiar Código</button></div>
-    `;
-  }
-
-  injectSelectors() {
-    const el = document.getElementById('header-selectors');
-    if (!el) return;
-    const theme = themeManager.getTheme();
-    const lang = i18n.getLanguage();
-    el.innerHTML = `
-      <div class="selector-group">
-        <button class="selector-btn${theme==='light'?' active':''}" data-set-theme="light" aria-pressed="${theme==='light'}"><span class="material-symbols-outlined">light_mode</span><span data-i18n="themeLight">Claro</span></button>
-        <button class="selector-btn${theme==='wood'?' active':''}" data-set-theme="wood" aria-pressed="${theme==='wood'}"><span class="material-symbols-outlined">park</span><span data-i18n="themeWood">Madeira</span></button>
-        <button class="selector-btn${theme==='dark'?' active':''}" data-set-theme="dark" aria-pressed="${theme==='dark'}"><span class="material-symbols-outlined">dark_mode</span><span data-i18n="themeDark">Escuro</span></button>
-      </div>
-      <div class="selector-group" style="border-left:1px solid var(--border);padding-left:0.5rem;margin-left:0.5rem">
-        <button class="selector-btn${i18n.getLanguage()==='pt'?' active':''}" data-set-lang="pt" aria-pressed="${i18n.getLanguage()==='pt'}" title="Português"><span>🇧🇷</span><span data-i18n="langPt">PT</span>${i18n.getLanguage()==='pt'?'<span class="material-symbols-outlined" style="font-size:1rem">check</span>':''}</button>
-        <button class="selector-btn${i18n.getLanguage()==='en'?' active':''}" data-set-lang="en" aria-pressed="${i18n.getLanguage()==='en'}" title="English"><span>🇺🇸</span><span data-i18n="langEn">EN</span>${i18n.getLanguage()==='en'?'<span class="material-symbols-outlined" style="font-size:1rem">check</span>':''}</button>
       </div>
     `;
   }
 
+  renderConfirmModal() {
+    return `
+      <div class="modal-overlay" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="modal">
+          <div class="modal-head">
+            <h3 class="modal-title" id="confirm-title"></h3>
+            <button type="button" class="modal-close" data-close-modal="confirm-modal" data-i18n-aria="close" aria-label="Fechar">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <p class="modal-text" id="confirm-text"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" id="confirm-cancel" data-i18n="cancel">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="confirm-ok" data-i18n="confirm">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ------------------------------------------------------------
+  // Eventos
+  // ------------------------------------------------------------
   bindEvents() {
-    this.container.addEventListener('click', e => {
-      // Tabs
-      const tab = e.target.closest('.tab');
-      if (tab) { this.switchView(tab.dataset.view); return; }
+    this.container.addEventListener('click', (event) => {
+      const target = event.target;
 
-      // Mode cards
-      const card = e.target.closest('.mode-card');
-      if (card) { this.selectMode(card.dataset.mode); return; }
+      const closeBtn = target.closest('[data-close-modal]');
+      if (closeBtn) {
+        this.closeModal(closeBtn.dataset.closeModal);
+        return;
+      }
 
-      // Tutorial nav
-      const tut = e.target.closest('.tut-btn');
-      if (tut) { document.querySelectorAll('.tut-btn').forEach(b=>b.classList.remove('active')); tut.classList.add('active'); this.callbacks.onTutLesson?.(tut.dataset.lesson); return; }
-      if (e.target.id==='tut-prev') { this.callbacks.onTutPrev?.(); return; }
-      if (e.target.id==='tut-next') { this.callbacks.onTutNext?.(); return; }
+      const actionBtn = target.closest('[data-action]');
+      if (actionBtn) {
+        const action = actionBtn.dataset.action;
+        if (action === 'home') this.goHome();
+        else if (action === 'tutorial') this.openTutorial();
+        return;
+      }
 
-      // Mode buttons
-      if (e.target.id==='btn-start-solo') { this.callbacks.onStartSolo?.(); return; }
-      if (e.target.id==='btn-start-local') { this.callbacks.onStartLocal?.(); return; }
-      if (e.target.id==='btn-create-room') { this.callbacks.onCreateRoom?.(); return; }
+      const modeCard = target.closest('.mode-card');
+      if (modeCard) {
+        this.selectMode(modeCard.dataset.mode);
+        return;
+      }
 
-      // Game actions
-      if (e.target.id==='btn-share-game') { this.callbacks.onShareRoom?.(); return; }
-      if (e.target.id==='btn-leave-game') { this.callbacks.onLeaveGame?.(); return; }
-      if (e.target.id==='tut-prev') { this.callbacks.onTutPrev?.(); return; }
-      if (e.target.id==='tut-next') { this.callbacks.onTutNext?.(); return; }
-      if (e.target.id==='copy-share') { this.copyToClipboard(document.getElementById('share-link').value); return; }
-      if (e.target.id==='copy-pix') { this.copyToClipboard(document.getElementById('pix-code').value); return; }
+      const lessonBtn = target.closest('.tut-btn');
+      if (lessonBtn) {
+        this.container.querySelectorAll('.tut-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn === lessonBtn);
+        });
+        this.callbacks.onTutLesson?.(lessonBtn.dataset.lesson);
+        return;
+      }
 
-      // Modals
-      if (e.target.closest('.modal-close') || e.target.id==='modal-cancel') { document.querySelectorAll('.modal-overlay').forEach(m=>m.hidden=true); return; }
-      if (e.target.id==='modal-ok') { this.modalResolve?.(); document.getElementById('modal-confirm').hidden=true; return; }
-      if (e.target.id==='share-close') { document.getElementById('modal-share').hidden=true; return; }
-      if (e.target.id==='pix-close') { document.getElementById('modal-pix').hidden=true; return; }
-      if (e.target.id==='copy-link') { this.copyToClipboard(document.getElementById('share-link').value); return; }
-      if (e.target.id==='pix-close') { document.getElementById('modal-pix').hidden=true; return; }
-      if (e.target.id==='copy-pix') { this.copyToClipboard(document.getElementById('pix-code').value); return; }
+      const languageBtn = target.closest('[data-set-lang]');
+      if (languageBtn) {
+        i18n.setLanguage(languageBtn.dataset.setLang);
+        return;
+      }
 
-      // Theme/Lang
-      const themeBtn = e.target.closest('[data-set-theme]');
-      if (themeBtn) { themeManager.setTheme(themeBtn.dataset.setTheme); return; }
-      const langBtn = e.target.closest('[data-set-lang]');
-      if (langBtn) { i18n.setLanguage(langBtn.dataset.setLang); return; }
+      const themeBtn = target.closest('[data-set-theme]');
+      if (themeBtn) {
+        themeManager.setTheme(themeBtn.dataset.setTheme);
+        return;
+      }
+
+      const id = target.closest('button, input')?.id || target.id;
+
+      switch (id) {
+        case 'btn-start-solo':
+          this.callbacks.onStartSolo?.();
+          break;
+        case 'btn-start-local':
+          this.callbacks.onStartLocal?.();
+          break;
+        case 'btn-create-room':
+          this.callbacks.onCreateRoom?.();
+          break;
+        case 'btn-join-room':
+          this.callbacks.onJoinRoom?.();
+          break;
+        case 'btn-share-game':
+          this.callbacks.onShareRoom?.();
+          break;
+        case 'btn-leave-game':
+          this.callbacks.onLeaveGame?.();
+          this.switchView('home');
+          break;
+        case 'btn-pix':
+          this.openPixModal();
+          break;
+        case 'tut-prev':
+          this.callbacks.onTutPrev?.();
+          break;
+        case 'tut-next':
+          this.callbacks.onTutNext?.();
+          break;
+        case 'copy-pix':
+          this.copyFrom('#pix-code');
+          break;
+        case 'copy-link':
+          this.copyFrom('#share-link');
+          break;
+        case 'confirm-ok':
+          this.closeConfirm(true);
+          break;
+        case 'confirm-cancel':
+          this.closeConfirm(false);
+          break;
+        default:
+          break;
+      }
     });
 
-    // Range solo
-    const soloRange = document.getElementById('solo-range');
-    if (soloRange) {
-      soloRange.addEventListener('input', () => {
-        const v = parseInt(soloRange.value, 10);
-        const eloEl = document.getElementById('elo-label');
-        if (eloEl) eloEl.textContent = `Nível ${v} · Elo ~${800 + v * 80}`;
-      });
+    this.container.addEventListener('submit', (event) => {
+      if (event.target.id === 'chat-form') {
+        event.preventDefault();
+        const input = this.container.querySelector('#chat-input');
+        const message = input?.value?.trim();
+        if (message) {
+          this.callbacks.onChatSend?.(message);
+          input.value = '';
+        }
+      }
+    });
+
+    const range = this.container.querySelector('#solo-range');
+    if (range) {
+      range.addEventListener('input', () => this.updateEloHint());
     }
 
-    // Selectors
-    document.addEventListener('click', e => {
-      const tb = e.target.closest('[data-set-theme]');
-      if (tb) { themeManager.setTheme(tb.dataset.setTheme); return; }
-      const lb = e.target.closest('[data-set-lang]');
-      if (lb) { i18n.setLanguage(lb.dataset.setLang); return; }
+    this.container.querySelectorAll('.modal-overlay').forEach((overlay) => {
+      overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) this.closeModal(overlay.id);
+      });
     });
 
-    // Esc
-    document.addEventListener('keydown', e => { if (e.key==='Escape') document.querySelectorAll('.modal-overlay:not([hidden])').forEach(m=>m.hidden=true); });
-
-    // Subscriptions
-    i18n.subscribe(() => this.refresh());
-    themeManager.subscribe(() => this.refresh());
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      this.container.querySelectorAll('.modal-overlay:not([hidden])').forEach((overlay) => {
+        this.closeModal(overlay.id);
+      });
+    });
   }
 
+  // ------------------------------------------------------------
+  // Navegação e modo
+  // ------------------------------------------------------------
   switchView(view) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view===view));
-    document.querySelectorAll('.view-panel').forEach(p => p.hidden = p.id!==`view-${view}`);
+    if (!VIEWS.includes(view)) return;
     this.currentView = view;
+    this.container.querySelectorAll('.view').forEach((section) => {
+      section.classList.toggle('is-active', section.id === `view-${view}`);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  goHome() {
+    this.callbacks.onLeaveGame?.();
+    this.switchView('home');
+  }
+
+  openTutorial() {
+    this.callbacks.onLeaveGame?.();
+    this.switchView('tutorial');
+    this.callbacks.onTutorialOpen?.();
   }
 
   selectMode(mode) {
+    if (!MODES.includes(mode)) return;
     this.currentMode = mode;
-    document.querySelectorAll('.mode-card').forEach(c => { const on = c.dataset.mode===mode; c.classList.toggle('selected',on); c.style.borderColor = on?'var(--primary)':'var(--border)'; c.style.borderWidth = on?'2px':'1px'; });
-    document.querySelectorAll('[id^="cfg-"]').forEach(p => p.hidden = p.id!==`cfg-${mode}`);
+
+    this.container.querySelectorAll('.mode-card').forEach((card) => {
+      card.classList.toggle('is-selected', card.dataset.mode === mode);
+    });
+
+    this.container.querySelectorAll('.cfg-panel').forEach((panel) => {
+      panel.hidden = panel.id !== `cfg-${mode}`;
+    });
+  }
+
+  // ------------------------------------------------------------
+  // Modais
+  // ------------------------------------------------------------
+  openPixModal() {
+    const modal = this.container.querySelector('#pix-modal');
+    if (!modal) return;
+    const qr = this.container.querySelector('#pix-qr');
+    const code = this.container.querySelector('#pix-code');
+    if (qr) qr.hidden = !this.pixQr;
+    if (code) code.value = this.pixPayload || '';
+    modal.hidden = false;
+  }
+
+  setPixData(payload, qrSvg) {
+    this.pixPayload = payload || '';
+    this.pixQr = qrSvg || '';
+    const qr = this.container.querySelector('#pix-qr');
+    const code = this.container.querySelector('#pix-code');
+    if (qr) {
+      qr.innerHTML = this.pixQr;
+      qr.hidden = !this.pixQr;
+    }
+    if (code) code.value = this.pixPayload;
+  }
+
+  openShareModal(link, qrSvg) {
+    const modal = this.container.querySelector('#share-modal');
+    const input = this.container.querySelector('#share-link');
+    const qr = this.container.querySelector('#share-qr');
+    if (!modal) return;
+    if (input) input.value = link || '';
+    if (qr) qr.innerHTML = qrSvg || '';
+    modal.hidden = false;
+  }
+
+  closeModal(id) {
+    const modal = this.container.querySelector(`#${id}`);
+    if (modal) modal.hidden = true;
+    if (id === 'confirm-modal') this.closeConfirm(false);
   }
 
   showConfirm(title, text) {
-    document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-text').textContent = text;
-    document.getElementById('modal-confirm').hidden = false;
-    return new Promise(r => { this.modalResolve = r; });
+    const modal = this.container.querySelector('#confirm-modal');
+    if (!modal) return Promise.resolve();
+    this.container.querySelector('#confirm-title').textContent = title;
+    this.container.querySelector('#confirm-text').textContent = text;
+    modal.hidden = false;
+    return new Promise((resolve, reject) => {
+      this.modalResolve = resolve;
+      this.modalReject = reject;
+    });
   }
 
-  openShareModal(link) {
-    document.getElementById('share-link').value = link;
-    document.getElementById('modal-share').hidden = false;
+  closeConfirm(accepted) {
+    const modal = this.container.querySelector('#confirm-modal');
+    if (modal) modal.hidden = true;
+    const resolve = this.modalResolve;
+    const reject = this.modalReject;
+    this.modalResolve = null;
+    this.modalReject = null;
+    if (accepted) resolve?.();
+    else if (reject) reject(new Error('cancelled'));
   }
 
-  copyToClipboard(text) { navigator.clipboard.writeText(text); this.toast('Copiado!', 'success'); }
-  toast(msg, type='info') { const c=document.getElementById('toasts'); const t=document.createElement('div'); t.className=`toast toast-${type}`; t.textContent=msg; c.append(t); setTimeout(()=>{t.style.animation='slideIn 0.3s reverse';setTimeout(()=>t.remove(),200)},3000); }
+  // ------------------------------------------------------------
+  // Utilitários de UI
+  // ------------------------------------------------------------
+  async copyFrom(selector) {
+    const input = this.container.querySelector(selector);
+    const value = input?.value;
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      this.toast(t('copiado'), 'success');
+    } catch {
+      input.select?.();
+      this.toast(t('copiado'), 'info');
+    }
+  }
 
-  refresh() { i18n.applyLanguage(); this.injectSelectors(); document.querySelectorAll('[data-elo-label]').forEach(el=>{const p=JSON.parse(el.dataset.eloLabel||'{}'); el.textContent=t('eloLabel',p);}); }
+  toast(message, type = 'info') {
+    const container = this.container.querySelector('#toasts');
+    if (!container || !message) return;
+    const toast = document.createElement('div');
+    toast.className = `toast is-${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('is-leaving');
+      setTimeout(() => toast.remove(), 220);
+    }, 3200);
+  }
+
+  setStatus(text, isCheck = false) {
+    const status = this.container.querySelector('#status-text');
+    if (!status) return;
+    status.textContent = text || '';
+    status.classList.toggle('is-check', Boolean(isCheck));
+  }
+
+  setGameModeLabel(text) {
+    const label = this.container.querySelector('#game-mode-label');
+    if (label) label.textContent = text || '';
+  }
+
+  setTutorialText(html) {
+    const content = this.container.querySelector('#tut-content');
+    if (content) content.innerHTML = html;
+  }
+
+  setTutorialButtons({ canPrev, canNext, nextLabel, nextDisabled }) {
+    const prev = this.container.querySelector('#tut-prev');
+    const next = this.container.querySelector('#tut-next');
+    if (prev) prev.disabled = !canPrev;
+    if (next) {
+      next.disabled = Boolean(nextDisabled);
+      if (nextLabel) next.textContent = nextLabel;
+    }
+  }
+
+  updateEloHint() {
+    const range = this.container.querySelector('#solo-range');
+    const hint = this.container.querySelector('#solo-elo');
+    if (!range || !hint) return;
+    const level = Number(range.value);
+    hint.textContent = t('eloLabel', { nivel: level, elo: 800 + level * 80 });
+  }
+
+  setRemoteStatus(message, type = 'info') {
+    const status = this.container.querySelector('#status-remote');
+    if (!status) return;
+    status.textContent = message || '';
+    status.style.color = type === 'error' ? 'var(--error)' : type === 'success' ? 'var(--success)' : 'var(--muted)';
+  }
+
+  setPlayerNames(myName, opponentName) {
+    const me = this.container.querySelector('#my-name');
+    const op = this.container.querySelector('#opp-name');
+    if (me) me.textContent = myName;
+    if (op) op.textContent = opponentName;
+  }
+
+  syncSelectors() {
+    const language = i18n.getLanguage();
+    const theme = themeManager.getTheme();
+
+    this.container.querySelectorAll('[data-set-lang]').forEach((btn) => {
+      const active = btn.dataset.setLang === language;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    this.container.querySelectorAll('[data-set-theme]').forEach((btn) => {
+      const active = btn.dataset.setTheme === theme;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  applyI18n() {
+    i18n.applyLanguage();
+    const brand = this.container.querySelector('.brand-name');
+    if (brand) brand.textContent = t('appTitle');
+    this.updateEloHint();
+  }
 }
 
 export default AppLayout;

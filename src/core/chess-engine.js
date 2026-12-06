@@ -2,8 +2,8 @@
 import { Chess } from 'chess.js'
 
 export class ChessEngine {
-  constructor(fen = null) {
-    this.chess = new Chess(fen)
+  constructor(fen = undefined) {
+    this.chess = fen ? new Chess(fen) : new Chess()
     this.historico = [] // { san, uci, from, to, promotion, captured, flags, fenAntes, fenDepois }
   }
 

@@ -1,5 +1,6 @@
-// Modo Solo vs IA
+// Modo Solo vs IA — Stockfish WASM rodando em Web Worker (UCI).
 import { ChessEngine } from '../core/chess-engine.js'
+import { NIVEIS_IA } from '../config.js'
 
 export class ModoSolo {
   constructor(opcoes) {
@@ -10,49 +11,97 @@ export class ModoSolo {
     this.iaPensando = false
     this.worker = null
     this.callbacks = {}
+    this._nivelAplicado = null
+    this._aoPronto = null
   }
 
   async iniciar() {
-    // Iniciar worker do Stockfish
-    this.worker = new Worker(new URL('../core/stockfish-worker.js', import.meta.url), { type: 'module' })
-    this.worker.onmessage = (e) => this._tratarWorker(e.data)
-    this.worker.postMessage({ type: 'init' })
-    await new Promise(r => this.worker.onmessage = (e) => { if (e.data.type === 'pronto') r() })
+    if (this.worker) this.destruir()
 
-    // Se IA joga de brancas, fazer primeiro lance
-    if (this.corIA === 'w') {
-      setTimeout(() => this._lanceIA(), 500)
+    // O stockfish-lite.js já é um worker completo: recebe comandos UCI por
+    // postMessage e devolve as linhas do motor. Ele mesmo localiza o .wasm
+    // ao lado do próprio arquivo (public/vendor/stockfish-lite.wasm).
+    const url = `${import.meta.env.BASE_URL}vendor/stockfish-lite.js`
+    this.worker = new Worker(url)
+
+    this.worker.onerror = (event) => {
+      const mensagem = event?.message || 'Falha ao carregar o Stockfish'
+      this.iaPensando = false
+      this.callbacks.onIaErro?.(mensagem)
     }
+
+    this.worker.onmessage = (e) => this._tratarWorker(e.data)
+
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this._aoPronto = null
+        reject(new Error('O Stockfish demorou demais para iniciar'))
+      }, 30000)
+
+      this._aoPronto = (msg) => {
+        if (msg !== 'readyok') return
+        clearTimeout(timeout)
+        this._aoPronto = null
+        resolve()
+      }
+
+      this.worker.postMessage('uci')
+      this.worker.postMessage('isready')
+    })
+
+    // Se a IA joga de brancas, ela abre a partida
+    if (this.corIA === 'w') {
+      setTimeout(() => this._lanceIA(), 450)
+    }
+  }
+
+  _enviar(comando) {
+    this.worker?.postMessage(comando)
   }
 
   _tratarWorker(msg) {
-    const { type, payload } = msg
-    switch (type) {
-      case 'melhorLance':
-        this._aplicarLanceIA(payload.uci)
-        break
-      case 'erro':
-        console.error('Erro Stockfish:', payload.message)
-        this.iaPensando = false
-        this.callbacks.onIaErro?.(payload.message)
-        break
-      case 'info':
-        this.callbacks.onIaPensando?.(payload)
-        break
+    if (typeof msg !== 'string') return
+
+    if (this._aoPronto) {
+      this._aoPronto(msg)
+      return
+    }
+
+    if (msg.startsWith('bestmove')) {
+      const uci = msg.split(/\s+/)[1]
+      if (uci && uci !== '(none)') this._aplicarLanceIA(uci)
+      else this.iaPensando = false
+      return
+    }
+
+    const info = msg.match(/^info\s+depth\s+(\d+).*?score\s+(cp|mate)\s+(-?\d+)/)
+    if (info && this.iaPensando) {
+      const depth = Number(info[1])
+      const valor = Number(info[3])
+      const score = info[2] === 'cp' ? valor / 100 : (valor > 0 ? 99 : -99)
+      this.callbacks.onIaPensando?.({ depth, score })
     }
   }
 
+  _definirNivel(nivel) {
+    if (this._nivelAplicado === nivel) return
+    // Skill Level do Stockfish vai de 0 a 20
+    const skill = Math.min(20, Math.max(0, Math.floor((nivel - 1) * 20 / 19)))
+    this._enviar(`setoption name Skill Level value ${skill}`)
+    this._nivelAplicado = nivel
+  }
+
   async _lanceIA() {
-    if (this.iaPensando || this.engine.fimDeJogo) return
+    if (!this.worker || this.iaPensando || this.engine.fimDeJogo) return
     if (this.engine.turno !== this.corIA) return
 
     this.iaPensando = true
     this.callbacks.onIaComecou?.()
 
-    this.worker.postMessage({
-      type: 'melhorLance',
-      payload: { fen: this.engine.fen, nivel: this.nivelIA, requestId: Date.now() }
-    })
+    this._definirNivel(this.nivelIA)
+    const cfg = NIVEIS_IA[this.nivelIA - 1]
+    this._enviar(`position fen ${this.engine.fen}`)
+    this._enviar(`go movetime ${cfg?.movetime || 700}`)
   }
 
   _aplicarLanceIA(uci) {
@@ -61,18 +110,18 @@ export class ModoSolo {
     const promocao = uci[4] || 'q'
 
     const lance = this.engine.tentarLance(origem, destino, promocao)
+    this.iaPensando = false
+
     if (lance) {
-      this.iaPensando = false
       this.callbacks.onLanceFeito?.(lance, this.engine.serializar())
       this._verificarFimDeJogo()
 
-      // Se não acabou, notificar turno do humano
       if (!this.engine.fimDeJogo) {
         this.callbacks.onTurnoHumano?.()
       }
     } else {
-      console.error('Lance IA inválido:', uci)
-      this.iaPensando = false
+      console.error('Lance da IA inválido:', uci)
+      this.callbacks.onIaErro?.('A IA devolveu um lance inválido')
     }
   }
 
@@ -89,7 +138,7 @@ export class ModoSolo {
 
     // IA responde
     if (!this.engine.fimDeJogo) {
-      setTimeout(() => this._lanceIA(), 300)
+      setTimeout(() => this._lanceIA(), 250)
     }
     return true
   }
@@ -113,7 +162,6 @@ export class ModoSolo {
   // Definir nível da IA (1-20)
   setNivel(nivel) {
     this.nivelIA = Math.max(1, Math.min(20, nivel))
-    this.worker?.postMessage({ type: 'definirNivel', payload: { nivel: this.nivelIA } })
   }
 
   // Nova partida
@@ -127,21 +175,16 @@ export class ModoSolo {
     this.callbacks.onNovaPartida?.(this.engine.serializar())
 
     if (this.corIA === 'w') {
-      setTimeout(() => this._lanceIA(), 500)
-    }
-  }
-
-  // Desfazer lance (volta 2 meios-lances: humano + IA)
-  desfazer() {
-    if (this.engine.metadeMovimento >= 2) {
-      this.engine.desfazer() // IA
-      this.engine.desfazer() // Humano
-      this.callbacks.onLanceFeito?.(null, this.engine.serializar())
+      setTimeout(() => this._lanceIA(), 450)
     }
   }
 
   destruir() {
-    this.worker?.terminate()
+    if (this.worker) {
+      try { this.worker.postMessage('quit') } catch { /* ignora */ }
+      try { this.worker.terminate() } catch { /* ignora */ }
+    }
     this.worker = null
+    this.iaPensando = false
   }
 }

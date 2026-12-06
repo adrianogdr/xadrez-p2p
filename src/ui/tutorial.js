@@ -1,5 +1,20 @@
 // Sistema de Tutorial Interativo
 // Lições em JSON, overlay com setas animadas, highlights, prática guiada
+import { t } from '../i18n.js';
+
+const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+// Traduz uma chave do i18n; se não existir, mantém o texto original.
+const tr = (chave, fallback) => t(chave, {}, fallback);
+
+const tituloDoPasso = (passo) =>
+  tr(`licao${capitalizar(passo.id)}Titulo`, passo.titulo);
+
+const explicacaoDoPasso = (passo) =>
+  tr(`licao${capitalizar(passo.id)}Explicacao`, passo.explicacao);
+
+const objetivoDoPasso = (passo) =>
+  tr(`licao${capitalizar(passo.id)}Objetivo`, passo.pratica?.objetivo || '');
 
 export const LICOES = {
   basico: {
@@ -301,6 +316,7 @@ export class TutorialEngine {
     if (!categoria) return false
 
     this.licaoAtual = categoria
+    this.licaoAtualId = categoriaId
     this.passoAtual = passoId
     this.modoPratica = false
 
@@ -314,13 +330,15 @@ export class TutorialEngine {
     if (!categoria || !categoria.passos[passoId]?.pratica) return false
 
     this.licaoAtual = categoria
+    this.licaoAtualId = categoriaId
     this.passoAtual = passoId
     this.modoPratica = true
 
     const passo = categoria.passos[passoId]
     this.engine.carregarFen(passo.pratica.fen)
+    this.board.engine = this.engine
     this.board.renderizar()
-    this.#mostrarObjetivo(passo.pratica.objetivo)
+    this.#mostrarObjetivo(objetivoDoPasso(passo))
 
     // Configurar callback de verificação
     this.callbacks.onLance = (origem, destino, promocao) => {
@@ -339,6 +357,7 @@ export class TutorialEngine {
     if (passo.setup) {
       this.engine.carregarFen(passo.setup)
     }
+    this.board.engine = this.engine
 
     // Limpar destaques anteriores
     this.board.lancesLegais = []
@@ -480,10 +499,10 @@ export class TutorialEngine {
 
     if (resultado && engineTemp.fen === this.engine.fen) {
       // Lance correto!
-      this.#mostrarFeedback('✅ Correto!', 'sucesso')
+      this.#mostrarFeedback(t('correto'), 'sucesso')
       setTimeout(() => this.proximoPasso(), 1500)
     } else {
-      this.#mostrarFeedback('❌ Tente novamente. ' + pratica.objetivo, 'erro')
+      this.#mostrarFeedback(t('tenteNovamente', { objetivo: objetivoDoPasso({ id: this.licaoAtual.passos[this.passoAtual].id, pratica }) }), 'erro')
     }
   }
 
@@ -501,7 +520,7 @@ export class TutorialEngine {
       this.passoAtual++
       this.#carregarPasso()
     } else {
-      this.#mostrarFeedback('🎉 Lição concluída!', 'sucesso')
+      this.#mostrarFeedback(t('licaoConcluida'), 'sucesso')
       this.callbacks.onConcluido?.()
     }
   }
@@ -516,9 +535,9 @@ export class TutorialEngine {
 
   #atualizarUI(passo) {
     this.callbacks.onAtualizarUI?.({
-      titulo: this.licaoAtual.titulo,
-      passoTitulo: passo.titulo,
-      explicacao: passo.explicacao,
+      titulo: tr(`tut${capitalizar(this.licaoAtualId || '')}`, this.licaoAtual.titulo),
+      passoTitulo: tituloDoPasso(passo),
+      explicacao: explicacaoDoPasso(passo),
       numero: this.passoAtual + 1,
       total: this.licaoAtual.passos.length,
       temProximo: this.passoAtual < this.licaoAtual.passos.length - 1,
