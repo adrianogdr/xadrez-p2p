@@ -548,6 +548,48 @@ body {
 
 .selector-btn .material-symbols-outlined { font-size: 1rem; }
 
+/* Language Selector Toggle */
+.selector-lang { position: relative; }
+.selector-lang-btn { 
+  gap: 0.25rem; 
+  padding: 0.1875rem 0.5rem; 
+  min-width: 2.5rem;
+}
+.selector-lang-btn .lang-flag { font-size: 0.875rem; }
+.selector-lang-btn .lang-code { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.selector-lang-btn .lang-check { display: none; font-size: 0.75rem; }
+.selector-lang-btn.active .lang-check { display: inline-flex; }
+.selector-lang-btn.active .lang-code { font-weight: 700; }
+
+/* ============================================================
+   MODE CARDS & CONFIG PANEL IMPROVEMENTS
+   ============================================================ */
+
+.mode-card { 
+  min-height: 14rem; 
+  display: flex; 
+  flex-direction: column; 
+  justify-content: space-between; 
+}
+
+.mode-card-header { margin-bottom: 0.5rem; }
+
+.mode-desc { 
+  flex: 1; 
+  display: -webkit-box; 
+  -webkit-line-clamp: 3; 
+  -webkit-box-orient: vertical; 
+  overflow: hidden; 
+  line-height: 1.5; 
+}
+
+.config-panel { 
+  max-width: 100%; 
+  width: 100%; 
+}
+
+.config-header { margin-bottom: 0.5rem; }
+
 /* ============================================================
    RESPONSIVO
    ============================================================ */

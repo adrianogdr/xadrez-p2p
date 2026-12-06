@@ -184,8 +184,8 @@ export class ArenaLayout {
     const currentLang = i18n.getLanguage()
     
     container.innerHTML = `
-      <!-- Seletor de Tema -->
-      <div class="selector-group" role="group" aria-label="Tema visual">
+      <!-- Seletor de Tema (3 opções) -->
+      <div class="selector-group" role="group" aria-label="${t('themeLabel')}">
         <button type="button" class="selector-btn${currentTheme === 'claro' ? ' active' : ''}" 
                 data-set-theme="claro" aria-pressed="${currentTheme === 'claro'}">
           <span class="material-symbols-outlined" aria-hidden="true">light_mode</span>
@@ -203,17 +203,21 @@ export class ArenaLayout {
         </button>
       </div>
       
-      <!-- Seletor de Idioma -->
-      <div class="selector-group" role="group" aria-label="Idioma">
-        <button type="button" class="selector-btn${i18n.getLanguage() === 'pt' ? ' active' : ''}" 
-                data-set-lang="pt" aria-pressed="${i18n.getLanguage() === 'pt'}">
-          <span aria-hidden="true">🇧🇷</span>
-          <span data-i18n="idiomaPt">${t('idiomaPt')}</span>
+      <!-- Seletor de Idioma (Toggle PT/EN) -->
+      <div class="selector-group selector-lang" role="group" aria-label="${t('languageLabel')}">
+        <button type="button" class="selector-btn selector-lang-btn${currentLang === 'pt' ? ' active' : ''}" 
+                data-set-lang="pt" aria-pressed="${currentLang === 'pt'}"
+                title="${t('langPtTitle')}">
+          <span aria-hidden="true" class="lang-flag">🇧🇷</span>
+          <span class="lang-code" data-i18n="idiomaPt">${t('idiomaPt')}</span>
+          ${currentLang === 'pt' ? '<span class="lang-check material-symbols-outlined" aria-hidden="true">check</span>' : ''}
         </button>
-        <button type="button" class="selector-btn${i18n.getLanguage() === 'en' ? ' active' : ''}" 
-                data-set-lang="en" aria-pressed="${i18n.getLanguage() === 'en'}">
-          <span aria-hidden="true">🇺🇸</span>
-          <span data-i18n="idiomaEn">${t('idiomaEn')}</span>
+        <button type="button" class="selector-btn selector-lang-btn${currentLang === 'en' ? ' active' : ''}" 
+                data-set-lang="en" aria-pressed="${currentLang === 'en'}"
+                title="${t('langEnTitle')}">
+          <span aria-hidden="true" class="lang-flag">🇺🇸</span>
+          <span class="lang-code" data-i18n="idiomaEn">${t('idiomaEn')}</span>
+          ${currentLang === 'en' ? '<span class="lang-check material-symbols-outlined" aria-hidden="true">check</span>' : ''}
         </button>
       </div>
     `

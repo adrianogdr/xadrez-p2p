@@ -207,11 +207,13 @@ export const translations = {
     // Seletores
     temaLabel: 'Tema',
     idiomaLabel: 'Idioma',
+    langPtTitle: 'Alternar para Português',
+    langEnTitle: 'Alternar para Inglês',
     temaClaro: '☀️ Claro',
-    temaArena: '🌙 Arena Noturna',
-    temaMadeira: '🪵 Madeira & Bege',
-    idiomaPt: '🇧🇷 Português',
-    idiomaEn: '🇺🇸 English',
+    temaMarrom: '☕ Madeira & Bege',
+    temaEscuro: '🌙 Escuro',
+    idiomaPt: '🇧🇷 PT',
+    idiomaEn: '🇺🇸 EN',
 
     // Promoção
     promocaoTitulo: 'Promoção de Peão',
@@ -432,11 +434,13 @@ export const translations = {
     // Selectors
     temaLabel: 'Theme',
     idiomaLabel: 'Language',
+    langPtTitle: 'Switch to Portuguese',
+    langEnTitle: 'Switch to English',
     temaClaro: '☀️ Light',
-    temaArena: '🌙 Night Arena',
-    temaMadeira: '🪵 Wood & Beige',
-    idiomaPt: '🇧🇷 Português',
-    idiomaEn: '🇺🇸 English',
+    temaMarrom: '☕ Wood & Beige',
+    temaEscuro: '🌙 Dark',
+    idiomaPt: '🇧🇷 PT',
+    idiomaEn: '🇺🇸 EN',
 
     // Promotion
     promocaoTitulo: 'Pawn Promotion',
