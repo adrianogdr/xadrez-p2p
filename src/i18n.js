@@ -226,7 +226,101 @@ export const translations = {
     localDesc: 'Dois jogadores alternando lances no mesmo tabuleiro (hotseat).',
     remoteTitle: 'PvP Remoto',
     remoteDesc: 'WebRTC P2P — link de convite e chat direto, sem servidor.',
-
+    
+    // Tutorial
+    tutorialNavLabel: 'Lição do tutorial',
+    tutorialBasico: '🎯 Básico — Movimentos',
+    tutorialEspeciais: '⭐ Lances Especiais',
+    tutorialXeque: '🛡️ Xeque e Xeque-mate',
+    tutorialEstrategia: '🧠 Conceitos Básicos',
+    tutorialPratica: '🎮 Prática Guiada',
+    anterior: 'Anterior',
+    proximo: 'Próximo',
+    verificar: 'Verificar',
+    concluir: 'Concluir',
+    passoDe: 'Passo {atual} de {total}',
+    objetivoPratica: 'Objetivo: {objetivo}',
+    licaoConcluida: '🎉 Lição concluída!',
+    correto: '✅ Correto!',
+    tenteNovamente: '❌ Tente novamente. {objetivo}',
+    
+    // Compartilhar / Pix
+    shareTitle: 'Compartilhar Sala',
+    shareDesc: 'Envie o link ou escaneie o QR Code para conectar outro jogador diretamente.',
+    copyLink: 'Copiar Link',
+    linkCopiado: 'Link copiado!',
+    pixTitle: 'Apoiar via Pix',
+    pixDesc: 'Projeto open-source sem anúncios. Considere pagar um café via Pix Copia e Cola:',
+    copy: 'Copiar',
+    
+    // Config Panel
+    cfgSolo: 'Configurar Partida Solo',
+    cfgLocal: 'PvP Local (Hotseat)',
+    cfgRemote: 'PvP Remoto — WebRTC P2P',
+    cfgLocalDesc: 'Vocês alternam lances no mesmo tabuleiro. Clique para começar.',
+    playWhite: 'Jogar com as peças brancas',
+    startSolo: 'Iniciar Partida',
+    startLocal: 'Começar Partida',
+    cfgRemote: 'PvP Remoto — WebRTC P2P',
+    createRoom: 'Criar e Compartilhar Link',
+    seuNome: 'Seu nome',
+    codigoSala: 'Código da sala (opcional)',
+    codigoSalaPlaceholder: 'Deixe vazio para gerar',
+    
+    // Partida
+    historyTitle: 'Lances',
+    chatTitle: 'Chat',
+    chatPlaceholder: 'Mensagem...',
+    chatSend: 'Enviar',
+    shareBtn: 'Compartilhar QR',
+    leaveBtn: 'Sair',
+    
+    // Status
+    aguardando: 'Aguardando...',
+    capturadasLabel: 'Capturadas:',
+    voceLabel: 'Você',
+    turnBrancas: 'Brancas',
+    turnPretas: 'Pretas',
+    latencyLabel: 'P2P',
+    
+    // Config Solo
+    cfgSolo: 'Configurar Partida Solo',
+    cfgLocal: 'PvP Local (Hotseat)',
+    cfgRemote: 'PvP Remoto — WebRTC P2P',
+    cfgLocalDesc: 'Vocês alternam lances no mesmo tabuleiro. Clique para começar.',
+    playWhite: 'Jogar com as peças brancas',
+    startSolo: 'Iniciar Partida',
+    startLocal: 'Começar Partida',
+    createRoom: 'Criar e Compartilhar Link',
+    seuNome: 'Seu nome',
+    codigoSala: 'Código da sala (opcional)',
+    codigoSalaPlaceholder: 'Deixe vazio para gerar',
+    eloLabel: 'Nível {nivel} · Elo ~{elo}',
+    nivelIA: 'Nível da IA',
+    
+    // Partida
+    historyTitle: 'Lances',
+    chatTitle: 'Chat',
+    chatPlaceholder: 'Mensagem...',
+    chatSend: 'Enviar',
+    shareBtn: 'Compartilhar QR',
+    leaveBtn: 'Sair',
+    
+    // Status
+    aguardando: 'Aguardando...',
+    capturadasLabel: 'Capturadas:',
+    voceLabel: 'Você',
+    turnBrancas: 'Brancas',
+    turnPretas: 'Pretas',
+    latencyLabel: 'P2P',
+    
+    // Config Solo
+    cfgSolo: 'Configurar Partida Solo',
+    playWhite: 'Jogar com as peças brancas',
+    startSolo: 'Iniciar Partida',
+    eloLabel: 'Nível {nivel} · Elo ~{elo}',
+    nivelIA: 'Nível da IA',
+    
     // Promoção
     promocaoTitulo: 'Promoção de Peão',
     pecaDama: 'Dama ♕',
@@ -345,18 +439,18 @@ export const translations = {
     fecharApoio: 'Close support',
     copiarPix: 'Copy Pix code',
     pixCopiado: 'Pix code copied!',
-
+    
     // History & Captured
     lances: 'Moves',
     capturadas: 'Captured ♟',
     nenhumLance: 'No moves yet',
-
+    
     // AI
     iaPensando: 'AI thinking...',
     profundidade: 'Depth {depth} • Eval: {score}',
     iaErro: 'AI error: {msg}',
     naoSuaVez: "Not your turn",
-
+    
     // Tutorial
     tutorialTitulo: 'Chess Tutorial',
     tutorialBasico: '🎯 Basics — Movements',
@@ -369,7 +463,69 @@ export const translations = {
     licaoConcluida: '🎉 Lesson completed!',
     correto: '✅ Correct!',
     tenteNovamente: '❌ Try again. {objetivo}',
-
+    
+    // Config Panel
+    cfgSolo: 'Configure Solo Match',
+    cfgLocal: 'Local PvP (Hotseat)',
+    cfgRemote: 'Remote PvP — WebRTC P2P',
+    cfgLocalDesc: 'Take turns on the same board. Click below to begin.',
+    playWhite: 'Play as White',
+    startSolo: 'Start Match',
+    startLocal: 'Start Match',
+    createRoom: 'Create & Share Link',
+    seuNome: 'Your name',
+    codigoSala: 'Room code (optional)',
+    codigoSalaPlaceholder: 'Leave empty to generate',
+    
+    // Partida
+    historyTitle: 'Moves',
+    chatTitle: 'Chat',
+    chatPlaceholder: 'Message...',
+    chatSend: 'Send',
+    shareBtn: 'Share QR',
+    leaveBtn: 'Leave',
+    
+    // Status
+    aguardando: 'Waiting...',
+    capturadasLabel: 'Captured:',
+    voceLabel: 'You',
+    turnBrancas: "White",
+    turnPretas: "Black",
+    latencyLabel: 'P2P',
+    
+    // Config Solo
+    cfgSolo: 'Configure Solo Match',
+    playWhite: 'Play as White',
+    startSolo: 'Start Match',
+    eloLabel: 'Level {nivel} · Elo ~{elo}',
+    nivelIA: 'AI Level',
+    
+    // Tutorial
+    tutorialNavLabel: 'Tutorial Lesson',
+    tutorialBasico: '🎯 Basics — Movements',
+    tutorialEspeciais: '⭐ Special Moves',
+    tutorialXeque: '🛡️ Check & Checkmate',
+    tutorialEstrategia: '🧠 Basic Concepts',
+    tutorialPratica: '🎮 Guided Practice',
+    anterior: 'Previous',
+    proximo: 'Next',
+    verificar: 'Verify',
+    concluir: 'Finish',
+    passoDe: 'Step {atual} of {total}',
+    objetivoPratica: 'Goal: {objetivo}',
+    licaoConcluida: '🎉 Lesson completed!',
+    correto: '✅ Correct!',
+    tenteNovamente: '❌ Try again. {objetivo}',
+    
+    // Compartilhar / Pix
+    shareTitle: 'Share Room',
+    shareDesc: 'Send the link or scan the QR Code to connect another player directly.',
+    copyLink: 'Copy Link',
+    linkCopiado: 'Link copied!',
+    pixTitle: 'Support via Pix',
+    pixDesc: 'Open-source project with no ads. Consider buying a coffee via Pix:',
+    copy: 'Copy',
+    
     // Lessons - Basic
     licaoPeaoTitulo: 'The Pawn',
     licaoPeaoExplicacao: 'Pawns move 1 square forward. On first move, can advance 2. Capture diagonally.',

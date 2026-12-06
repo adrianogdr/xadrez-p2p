@@ -273,7 +273,7 @@ export class ArenaLayout {
       <div class="config-panel" id="cfg-solo" role="region" aria-label="${t('cfgSolo')}">
         <div class="config-header">
           <h3 class="config-title" data-i18n="cfgSolo">${t('cfgSolo')}</h3>
-          <span class="config-elo font-mono" id="solo-elo">Nível 10 · Elo ~1600</span>
+          <span class="config-elo font-mono" id="solo-elo" data-i18n="eloLabel" data-i18n-params='{"nivel":"10","elo":"1600"}'></span>
         </div>
         <input type="range" id="solo-range" min="1" max="20" value="10" class="config-range" aria-label="${t('nivelIA')}">
         <label class="config-checkbox">
@@ -316,8 +316,8 @@ export class ArenaLayout {
                 <span class="material-symbols-outlined" aria-hidden="true">person</span>
               </div>
               <div class="board-info">
-                <div class="board-name" id="opponent-name">Aguardando...</div>
-                <div class="board-captured" id="opponent-captured">Capturadas: —</div>
+                <div class="board-name" id="opponent-name" data-i18n="aguardando">${t('aguardando')}</div>
+                <div class="board-captured" id="opponent-captured"><span data-i18n="capturadasLabel">${t('capturadasLabel')}</span> <span id="opponent-captured-count">—</span></div>
               </div>
             </div>
             <div class="board-timer font-mono" id="opponent-timer">10:00</div>
@@ -329,7 +329,7 @@ export class ArenaLayout {
             <!-- Modal Promoção -->
             <div class="promotion-modal" id="promocao-modal" hidden role="dialog" aria-modal="true" aria-labelledby="promocao-titulo">
               <div class="promotion-content">
-                <h3 class="promotion-title" id="promocao-titulo" data-i18n="promocaoTitulo">Promoção de Peão</h3>
+                <h3 class="promotion-title" id="promocao-titulo" data-i18n="promocaoTitulo">${t('promocaoTitulo')}</h3>
                 <div class="promotion-options" id="promocao-opcoes"></div>
               </div>
             </div>
@@ -341,8 +341,8 @@ export class ArenaLayout {
                 <span class="material-symbols-outlined" aria-hidden="true">person</span>
               </div>
               <div class="board-info">
-                <div class="board-name" id="my-name">Você (Brancas)</div>
-                <div class="board-captured" id="my-captured">Capturadas: —</div>
+                <div class="board-name" id="my-name"><span data-i18n="voceLabel">${t('voceLabel')}</span> (<span id="my-color" data-i18n="turnBrancas">${t('turnBrancas')}</span>)</div>
+                <div class="board-captured" id="my-captured"><span data-i18n="capturadasLabel">${t('capturadasLabel')}</span> <span id="my-captured-count">—</span></div>
               </div>
             </div>
             <div class="board-timer font-mono" id="my-timer">10:00</div>
@@ -354,22 +354,22 @@ export class ArenaLayout {
           <!-- Painel de Lances -->
           <div class="history-panel">
             <div class="history-header">
-              <h3 class="history-title" data-i18n="historyTitle">Lances</h3>
-              <span class="history-latency font-mono" id="latency">P2P · 0ms</span>
+              <h3 class="history-title" data-i18n="historyTitle">${t('historyTitle')}</h3>
+              <span class="history-latency font-mono" id="latency"><span data-i18n="latencyLabel">${t('latencyLabel')}</span> · <span id="latency-value">0ms</span></span>
             </div>
             <div class="history-list" id="history-list">
-              <span class="history-ellipsis">—</span>
+              <span class="history-ellipsis">${t('nenhumLance')}</span>
             </div>
             <div class="flex gap-2 mt-2">
-              <button type="button" class="btn btn-secondary btn-sm flex-1" id="btn-compartilhar-partida" data-i18n="shareBtn">Compartilhar QR</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-sair-partida" data-i18n="leaveBtn">Sair</button>
+              <button type="button" class="btn btn-secondary btn-sm flex-1" id="btn-compartilhar-partida" data-i18n="shareBtn">${t('shareBtn')}</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-sair-partida" data-i18n="leaveBtn">${t('leaveBtn')}</button>
             </div>
           </div>
           
           <!-- Chat -->
           <div class="chat-panel">
             <header class="chat-header">
-              <h3 class="chat-title" data-i18n="chatTitle">Chat</h3>
+              <h3 class="chat-title" data-i18n="chatTitle">${t('chatTitle')}</h3>
             </header>
             <div class="chat-messages" id="chat-messages"></div>
             <form class="chat-form" id="chat-form">
@@ -396,7 +396,7 @@ export class ArenaLayout {
     
     container.innerHTML = `
       <div class="tutorial-layout">
-        <nav class="tutorial-nav" aria-label="Lição do tutorial">
+        <nav class="tutorial-nav" aria-label="${t('tutorialNavLabel')}">
           ${lessons.map((lesson, i) => `
             <button type="button" class="tutorial-nav-btn${i === 0 ? ' active' : ''}" 
                     data-lesson="${lesson.id}" aria-selected="${i === 0}">
@@ -410,8 +410,8 @@ export class ArenaLayout {
         </div>
         
         <footer class="tutorial-footer">
-          <button type="button" class="btn btn-secondary" id="tutorial-prev" disabled data-i18n="anterior">Anterior</button>
-          <button type="button" class="btn btn-primary" id="tutorial-next" data-i18n="proximo">Próximo</button>
+          <button type="button" class="btn btn-secondary" id="tutorial-prev" disabled data-i18n="anterior">${t('anterior')}</button>
+          <button type="button" class="btn btn-primary" id="tutorial-next" data-i18n="proximo">${t('proximo')}</button>
         </footer>
       </div>
     `
@@ -424,15 +424,15 @@ export class ArenaLayout {
     container.innerHTML = `
       <div class="share-layout">
         <div class="share-card">
-          <h2 class="share-title" data-i18n="shareTitle">Compartilhar Sala</h2>
-          <p class="share-desc" data-i18n="shareDesc">Envie o link ou escaneie o QR Code para conectar outro jogador diretamente.</p>
+          <h2 class="share-title" data-i18n="shareTitle">${t('shareTitle')}</h2>
+          <p class="share-desc" data-i18n="shareDesc">${t('shareDesc')}</p>
           <div class="share-link-box font-mono text-sm" id="share-link">https://xadrez-p2p.local/sala/—</div>
           <button type="button" class="btn btn-primary w-full" id="btn-copy-share" data-i18n="copyLink">${t('copyLink')}</button>
         </div>
         
         <div class="pix-card">
-          <h2 class="pix-title" data-i18n="pixTitle">Apoiar via Pix</h2>
-          <p class="pix-desc" data-i18n="pixDesc">Projeto open-source sem anúncios. Considere pagar um café via Pix Copia e Cola:</p>
+          <h2 class="pix-title" data-i18n="pixTitle">${t('pixTitle')}</h2>
+          <p class="pix-desc" data-i18n="pixDesc">${t('pixDesc')}</p>
           <div class="pix-code-box font-mono text-xs" id="pix-code">00020126360014br.gov.bcb.pix0114apoio@xadrezp2p</div>
           <button type="button" class="btn btn-secondary w-full" id="btn-copy-pix" data-i18n="copy">${t('copy')}</button>
         </div>
