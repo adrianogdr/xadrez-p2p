@@ -343,6 +343,7 @@ async function criarSala() {
   console.log('[criarSala] btn element:', btn)
   console.log('[criarSala] inputName element:', inputName)
   console.log('[criarSala] all inputs:', document.querySelectorAll('input[type="text"]'))
+  console.log('[criarSala] all buttons:', document.querySelectorAll('button'))
   console.log('[criarSala] inputName value:', inputName?.value)
   const nome = inputName?.value?.trim() || '';
   console.log('[criarSala] nome:', nome)
