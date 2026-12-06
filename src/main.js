@@ -336,7 +336,11 @@ function iniciarLocal() {
 
 async function criarSala() {
   const btn = $('#btn-create-room-config') || $('#btn-create-room');
-  const nome = $('#remote-name-config')?.value?.trim() || $('#remote-name')?.value?.trim();
+  const inputName = $('#remote-name-config') || $('#remote-name');
+  console.log('[criarSala] inputName element:', inputName)
+  console.log('[criarSala] inputName value:', inputName?.value)
+  const nome = inputName?.value?.trim() || '';
+  console.log('[criarSala] nome:', nome)
   if (!nome) {
     layout.setRemoteStatus(t('nomeObrigatorio'), 'error');
     return;
@@ -358,7 +362,11 @@ async function criarSala() {
 
 async function entrarSala() {
   const btn = $('#btn-join-room-config') || $('#btn-join-room');
-  const nome = $('#remote-name-config')?.value?.trim() || $('#remote-name')?.value?.trim();
+  const inputName = $('#remote-name-config') || $('#remote-name');
+  console.log('[entrarSala] inputName element:', inputName)
+  console.log('[entrarSala] inputName value:', inputName?.value)
+  const nome = inputName?.value?.trim() || '';
+  console.log('[entrarSala] nome:', nome)
   if (!nome) {
     layout.setRemoteStatus(t('nomeObrigatorio'), 'error');
     return;
