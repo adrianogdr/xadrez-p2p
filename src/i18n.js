@@ -214,6 +214,18 @@ export const translations = {
     temaEscuro: '🌙 Escuro',
     idiomaPt: '🇧🇷 PT',
     idiomaEn: '🇺🇸 EN',
+    modesLabel: 'Modos de jogo',
+    modoSolo: 'Solo vs IA',
+    modoLocal: 'PvP Local',
+    modoRemoto: 'PvP Remoto',
+    badgeOffline: 'Offline',
+    badgeOnline: 'Online P2P',
+    soloTitle: 'Solo vs IA',
+    soloDesc: 'Stockfish no navegador com 20 níveis de dificuldade.',
+    localTitle: 'PvP Local',
+    localDesc: 'Dois jogadores alternando lances no mesmo tabuleiro (hotseat).',
+    remoteTitle: 'PvP Remoto',
+    remoteDesc: 'WebRTC P2P — link de convite e chat direto, sem servidor.',
 
     // Promoção
     promocaoTitulo: 'Promoção de Peão',

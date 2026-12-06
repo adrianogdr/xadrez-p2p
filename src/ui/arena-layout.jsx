@@ -228,11 +228,11 @@ export class ArenaLayout {
     if (!container) return
     
     container.innerHTML = `
-      <div class="modes-grid" role="group" aria-label="Modos de jogo">
+      <div class="modes-grid" role="group" aria-label="${t('modesLabel')}">
         <button type="button" class="mode-card" data-mode="solo" aria-label="${t('soloTitle')}">
           <div class="mode-card-header">
             <div class="flex items-center justify-between">
-              <span class="mode-icon">
+              <span class="mode-icon" style="background: var(--success); color: var(--on-primary);">
                 <span class="material-symbols-outlined" aria-hidden="true">smart_toy</span>
               </span>
               <span class="badge badge-primary" data-i18n="badgeOffline">${t('badgeOffline')}</span>
@@ -245,7 +245,7 @@ export class ArenaLayout {
         <button type="button" class="mode-card" data-mode="local" aria-label="${t('localTitle')}">
           <div class="mode-card-header">
             <div class="flex items-center justify-between">
-              <span class="mode-icon">
+              <span class="mode-icon" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);">
                 <span class="material-symbols-outlined" aria-hidden="true">group</span>
               </span>
               <span class="badge" data-i18n="badgeOffline">${t('badgeOffline')}</span>
@@ -258,7 +258,7 @@ export class ArenaLayout {
         <button type="button" class="mode-card" data-mode="remoto" aria-label="${t('remoteTitle')}">
           <div class="mode-card-header">
             <div class="flex items-center justify-between">
-              <span class="mode-icon">
+              <span class="mode-icon" style="background: var(--warning); color: var(--on-primary);">
                 <span class="material-symbols-outlined" aria-hidden="true">hub</span>
               </span>
               <span class="badge badge-warning" data-i18n="badgeOnline">${t('badgeOnline')}</span>
@@ -275,12 +275,14 @@ export class ArenaLayout {
           <h3 class="config-title" data-i18n="cfgSolo">${t('cfgSolo')}</h3>
           <span class="config-elo font-mono" id="solo-elo">Nível 10 · Elo ~1600</span>
         </div>
-        <input type="range" id="solo-range" min="1" max="20" value="10" class="config-range" aria-label="Nível da IA">
+        <input type="range" id="solo-range" min="1" max="20" value="10" class="config-range" aria-label="${t('nivelIA')}">
         <label class="config-checkbox">
           <input type="checkbox" id="solo-white" checked>
           <span data-i18n="playWhite">${t('playWhite')}</span>
         </label>
-        <button type="button" class="btn btn-primary btn-lg w-full" id="btn-iniciar-solo" data-i18n="startSolo">${t('startSolo')}</button>
+        <div class="config-actions">
+          <button type="button" class="btn btn-primary btn-lg w-full" id="btn-iniciar-solo" data-i18n="startSolo">${t('startSolo')}</button>
+        </div>
       </div>
       
       <div class="config-panel" id="cfg-local" hidden role="region" aria-label="${t('cfgLocal')}">
