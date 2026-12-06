@@ -13,7 +13,7 @@ import { montarPayloadPix, svgQrPix } from './pix.js';
 import { gerarQrSvg } from './utils/qr.js';
 import { i18n, t } from './i18n.js';
 import { themeManager } from './theme.js';
-import { AppLayout } from './ui/app-layout.jsx';
+import AppLayout from './ui/app-layout.jsx';
 
 let motorJogo = null;
 let arenaBoard = null;
