@@ -6,7 +6,7 @@ import { i18n, t } from '../i18n.js';
 import { themeManager } from '../theme.js';
 import { icon } from './icons.js';
 
-const VIEWS = ['home', 'game', 'tutorial', 'join'];
+const VIEWS = ['home', 'game', 'tutorial', 'join', 'solo-config', 'local-config', 'remote-config'];
 const MODES = ['solo', 'local', 'remoto'];
 
 export class AppLayout {
@@ -74,6 +74,9 @@ export class AppLayout {
           ${this.renderGame()}
           ${this.renderTutorial()}
           ${this.renderJoin()}
+          ${this.renderSoloConfig()}
+          ${this.renderLocalConfig()}
+          ${this.renderRemoteConfig()}
         </main>
 
         <footer class="site-footer">
@@ -120,7 +123,7 @@ export class AppLayout {
           </div>
 
           <div class="modes-grid" role="group" aria-label="Modos de jogo">
-            <button type="button" class="mode-card is-selected" data-mode="solo">
+            <button type="button" class="mode-card" data-mode="solo">
               <span class="mode-top">
                 <span class="mode-icon">${icon('smart_toy')}</span>
                 <span class="badge" data-i18n="badgeOffline">Offline</span>
@@ -153,73 +156,6 @@ export class AppLayout {
               </span>
             </button>
           </div>
-
-          <section class="config-panel" aria-label="Configuração do modo">
-            <div class="cfg-panel" id="cfg-solo">
-              <div class="cfg-head">
-                <span class="cfg-title" data-i18n="cfgSolo">Configurar Partida Solo</span>
-                <span class="cfg-hint" id="solo-elo">Nível 10 · Elo ~1600</span>
-              </div>
-              <input id="solo-range" type="range" min="1" max="20" value="10" aria-label="Nível da IA">
-              <label class="check-row">
-                <input type="checkbox" id="solo-white" checked>
-                <span data-i18n="playWhite">Jogar com as peças brancas</span>
-              </label>
-              <button type="button" class="btn btn-primary btn-block" id="btn-start-solo" data-i18n="startSolo">Iniciar Partida</button>
-            </div>
-
-            <div class="cfg-panel" id="cfg-local" hidden>
-              <div class="cfg-head">
-                <span class="cfg-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
-              </div>
-              <p class="cfg-text" data-i18n="cfgLocalDesc">Vocês alternam lances no mesmo tabuleiro. Clique para começar.</p>
-              <button type="button" class="btn btn-primary btn-block" id="btn-start-local" data-i18n="startLocal">Começar Partida</button>
-            </div>
-
-            <div class="cfg-panel" id="cfg-remoto" hidden>
-              <div class="cfg-head">
-                <span class="cfg-title" data-i18n="cfgRemote">PvP Remoto — WebRTC P2P</span>
-              </div>
-              <div class="cfg-grid">
-                <input type="text" id="remote-name" class="input" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname">
-                <input type="text" id="room-code" class="input font-mono" data-i18n-placeholder="codigoSalaPlaceholder" placeholder="Código da sala (opcional)" autocomplete="off" autocapitalize="characters">
-              </div>
-              <button type="button" class="btn btn-primary btn-block" id="btn-create-room" data-i18n="createRoom">Criar e Compartilhar Link</button>
-              <button type="button" class="btn btn-secondary btn-block" id="btn-join-room" data-i18n="joinRoom">Entrar em uma Sala</button>
-              <p class="cfg-text" id="status-remote" role="status" aria-live="polite"></p>
-            </div>
-
-            <div class="board-style">
-              <div class="cfg-head">
-                <span class="cfg-title" data-i18n="boardStyleLabel">Tipo de tabuleiro</span>
-                <span class="cfg-hint" id="board-style-hint"></span>
-              </div>
-              <div class="board-options" role="radiogroup" aria-label="${t('boardStyleLabel')}" data-i18n-aria="boardStyleLabel">
-                <button type="button" class="board-opt" data-board-style="classico" role="radio" aria-checked="false">
-                  <span class="board-opt-icon">${icon('chess')}</span>
-                  <span class="board-opt-text">
-                    <span class="board-opt-title" data-i18n="boardClassico">Clássico 2D</span>
-                    <span class="board-opt-desc" data-i18n="boardClassicoDesc">Peças nítidas</span>
-                  </span>
-                </button>
-                <button type="button" class="board-opt" data-board-style="2.5d" role="radio" aria-checked="false">
-                  <span class="board-opt-icon">${icon('layers')}</span>
-                  <span class="board-opt-text">
-                    <span class="board-opt-title" data-i18n="board25d">2.5D</span>
-                    <span class="board-opt-desc" data-i18n="board25dDesc">Relevo e sombra</span>
-                  </span>
-                </button>
-                <button type="button" class="board-opt" data-board-style="3d" role="radio" aria-checked="false">
-                  <span class="board-opt-icon">${icon('view_in_ar')}</span>
-                  <span class="board-opt-text">
-                    <span class="board-opt-title" data-i18n="board3d">3D realista</span>
-                    <span class="board-opt-desc" data-i18n="board3dDesc">WebGL</span>
-                  </span>
-                </button>
-              </div>
-              <p class="cfg-text board-note" id="board-style-note"></p>
-            </div>
-          </section>
         </div>
       </section>
     `;
@@ -386,6 +322,89 @@ export class AppLayout {
     `;
   }
 
+  // ---- Config views para cada modo ----
+  renderSoloConfig() {
+    return `
+      <section class="view" id="view-solo-config" aria-label="${t('cfgSolo')}">
+        <div class="view-bar">
+          <button type="button" class="btn btn-ghost" data-action="home">
+            ${icon('arrow_back')}
+            <span data-i18n="back">Voltar</span>
+          </button>
+          <span class="view-bar-title" data-i18n="cfgSolo">Configurar Partida Solo</span>
+        </div>
+
+        <div class="config-layout">
+          <div class="config-card">
+            <div class="cfg-head">
+              <span class="cfg-title" data-i18n="cfgSolo">Configurar Partida Solo</span>
+              <span class="cfg-hint" id="solo-elo-config">Nível 10 · Elo ~1600</span>
+            </div>
+            <input id="solo-range-config" type="range" min="1" max="20" value="10" aria-label="Nível da IA">
+            <label class="check-row">
+              <input type="checkbox" id="solo-white-config" checked>
+              <span data-i18n="playWhite">Jogar com as peças brancas</span>
+            </label>
+            <button type="button" class="btn btn-primary btn-block" id="btn-start-solo-config" data-i18n="startSolo">Iniciar Partida</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  renderLocalConfig() {
+    return `
+      <section class="view" id="view-local-config" aria-label="${t('cfgLocal')}">
+        <div class="view-bar">
+          <button type="button" class="btn btn-ghost" data-action="home">
+            ${icon('arrow_back')}
+            <span data-i18n="back">Voltar</span>
+          </button>
+          <span class="view-bar-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
+        </div>
+
+        <div class="config-layout">
+          <div class="config-card">
+            <div class="cfg-head">
+              <span class="cfg-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
+            </div>
+            <p class="cfg-text" data-i18n="cfgLocalDesc">Vocês alternam lances no mesmo tabuleiro. Clique para começar.</p>
+            <button type="button" class="btn btn-primary btn-block" id="btn-start-local-config" data-i18n="startLocal">Começar Partida</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  renderRemoteConfig() {
+    return `
+      <section class="view" id="view-remote-config" aria-label="${t('cfgRemote')}">
+        <div class="view-bar">
+          <button type="button" class="btn btn-ghost" data-action="home">
+            ${icon('arrow_back')}
+            <span data-i18n="back">Voltar</span>
+          </button>
+          <span class="view-bar-title" data-i18n="cfgRemote">PvP Remoto — WebRTC P2P</span>
+        </div>
+
+        <div class="config-layout">
+          <div class="config-card">
+            <div class="cfg-head">
+              <span class="cfg-title" data-i18n="cfgRemote">PvP Remoto — WebRTC P2P</span>
+            </div>
+            <div class="cfg-grid">
+              <input type="text" id="remote-name-config" class="input" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname">
+              <input type="text" id="room-code-config" class="input font-mono" data-i18n-placeholder="codigoSalaPlaceholder" placeholder="Código da sala (opcional)" autocomplete="off" autocapitalize="characters">
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="btn-create-room-config" data-i18n="createRoom">Criar e Compartilhar Link</button>
+            <button type="button" class="btn btn-secondary btn-block" id="btn-join-room-config" data-i18n="joinRoom">Entrar em uma Sala</button>
+            <p class="cfg-text" id="status-remote-config" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   renderPixModal() {
     return `
       <div class="modal-overlay" id="pix-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pix-modal-title">
@@ -471,7 +490,10 @@ export class AppLayout {
 
       const modeCard = target.closest('.mode-card');
       if (modeCard) {
-        this.selectMode(modeCard.dataset.mode);
+        const mode = modeCard.dataset.mode;
+        if (mode === 'solo') this.switchView('solo-config');
+        else if (mode === 'local') this.switchView('local-config');
+        else if (mode === 'remoto') this.switchView('remote-config');
         return;
       }
 
@@ -507,15 +529,19 @@ export class AppLayout {
 
       switch (id) {
         case 'btn-start-solo':
+        case 'btn-start-solo-config':
           this.callbacks.onStartSolo?.();
           break;
         case 'btn-start-local':
+        case 'btn-start-local-config':
           this.callbacks.onStartLocal?.();
           break;
         case 'btn-create-room':
+        case 'btn-create-room-config':
           this.callbacks.onCreateRoom?.();
           break;
         case 'btn-join-room':
+        case 'btn-join-room-config':
           this.callbacks.onJoinRoom?.();
           break;
         case 'btn-share-game':
@@ -595,6 +621,10 @@ export class AppLayout {
     const range = this.container.querySelector('#solo-range');
     if (range) {
       range.addEventListener('input', () => this.updateEloHint());
+    }
+    const rangeConfig = this.container.querySelector('#solo-range-config');
+    if (rangeConfig) {
+      rangeConfig.addEventListener('input', () => this.updateEloHintConfig());
     }
 
     this.container.querySelectorAll('.modal-overlay').forEach((overlay) => {
@@ -862,6 +892,14 @@ export class AppLayout {
   updateEloHint() {
     const range = this.container.querySelector('#solo-range');
     const hint = this.container.querySelector('#solo-elo');
+    if (!range || !hint) return;
+    const level = Number(range.value);
+    hint.textContent = t('eloLabel', { nivel: level, elo: 800 + level * 80 });
+  }
+
+  updateEloHintConfig() {
+    const range = this.container.querySelector('#solo-range-config');
+    const hint = this.container.querySelector('#solo-elo-config');
     if (!range || !hint) return;
     const level = Number(range.value);
     hint.textContent = t('eloLabel', { nivel: level, elo: 800 + level * 80 });
