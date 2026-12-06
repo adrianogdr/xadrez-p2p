@@ -42,37 +42,50 @@ export class AppLayout {
   render() {
     this.container.innerHTML = `
       <div class="app-shell">
-        <header class="site-header">
-          <div class="header-inner">
+        <!-- Sidebar esquerda (vertical) -->
+        <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+          <div class="sidebar-inner">
             <button type="button" class="brand" data-action="home" aria-label="Xadrez P2P">
               <span class="brand-logo">${icon('chess')}</span>
               <span class="brand-name">Xadrez P2P</span>
             </button>
 
-            <button type="button" class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="header-menu">
-              ${icon('menu')}
-            </button>
-
-            <nav class="header-actions" id="header-menu" role="navigation" aria-label="Ações do cabeçalho">
-              <div class="segmented segmented-lang" role="group" aria-label="Idioma">
-                <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">PT</button>
-                <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">EN</button>
+            <nav class="sidebar-nav" role="navigation" aria-label="Configurações">
+              <div class="sidebar-section">
+                <span class="sidebar-label" data-i18n="languageLabel">Idioma</span>
+                <div class="segmented segmented-lang sidebar-segmented" role="group" aria-label="Idioma">
+                  <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">PT</button>
+                  <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">EN</button>
+                </div>
               </div>
 
-              <div class="segmented segmented-theme" role="group" aria-label="Tema visual">
-                <button type="button" class="seg-btn" data-set-theme="claro" aria-pressed="false" data-i18n="temaClaro">Claro</button>
-                <button type="button" class="seg-btn" data-set-theme="marrom" aria-pressed="false" data-i18n="temaMarrom">Marrom</button>
-                <button type="button" class="seg-btn" data-set-theme="escuro" aria-pressed="false" data-i18n="temaEscuro">Escuro</button>
+              <div class="sidebar-section">
+                <span class="sidebar-label" data-i18n="themeLabel">Tema</span>
+                <div class="segmented segmented-theme sidebar-segmented" role="group" aria-label="Tema visual">
+                  <button type="button" class="seg-btn" data-set-theme="claro" aria-pressed="false" data-i18n="temaClaro">Claro</button>
+                  <button type="button" class="seg-btn" data-set-theme="marrom" aria-pressed="false" data-i18n="temaMarrom">Marrom</button>
+                  <button type="button" class="seg-btn" data-set-theme="escuro" aria-pressed="false" data-i18n="temaEscuro">Escuro</button>
+                </div>
               </div>
 
-              <button type="button" class="header-btn header-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
-                ${icon('school')}
-                <span class="header-btn-label" data-i18n="tutorial">Tutorial</span>
-              </button>
+              <div class="sidebar-section">
+                <button type="button" class="sidebar-btn sidebar-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
+                  ${icon('school')}
+                  <span data-i18n="tutorial">Tutorial</span>
+                </button>
+              </div>
             </nav>
-          </div>
-        </header>
 
+            <div class="sidebar-footer">
+              <button type="button" class="sidebar-btn sidebar-pix" id="btn-pix">
+                ${icon('local_cafe')}
+                <span data-i18n="supportBtn">Apoiar o projeto (Pix)</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Área principal -->
         <main class="main-content">
           ${this.renderHome()}
           ${this.renderGame()}
@@ -82,16 +95,6 @@ export class AppLayout {
           ${this.renderLocalConfig()}
           ${this.renderRemoteConfig()}
         </main>
-
-        <footer class="site-footer">
-          <div class="footer-inner">
-            <span class="footer-note" data-i18n="footerNote">Sem cadastro · Roda 100% no navegador</span>
-            <button type="button" class="footer-btn" id="btn-pix">
-              ${icon('local_cafe')}
-              <span data-i18n="supportBtn">Apoiar o projeto (Pix)</span>
-            </button>
-          </div>
-        </footer>
 
         ${this.renderPixModal()}
         ${this.renderShareModal()}
@@ -111,6 +114,11 @@ export class AppLayout {
           </div>
           <div class="chat-toast-body" id="chat-toast-body"></div>
         </div>
+
+      <!-- Hamburger mobile (≤767px) -->
+      <button type="button" class="mobile-hamburger" id="mobile-hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">
+        ${icon('menu')}
+      </button>
       </div>
     `;
 
@@ -484,9 +492,9 @@ export class AppLayout {
         return;
       }
 
-      const hamburger = target.closest('#hamburger');
-      if (hamburger) {
-        this.toggleHamburger();
+      const mobileHamburger = target.closest('#mobile-hamburger');
+      if (mobileHamburger) {
+        this.toggleMobileSidebar();
         return;
       }
 
@@ -642,6 +650,20 @@ export class AppLayout {
         if (event.target === overlay) this.closeModal(overlay.id);
       });
     });
+
+    // Fechar sidebar mobile ao clicar no conteúdo principal
+    const mainContent = this.container.querySelector('.main-content');
+    if (mainContent) {
+      mainContent.addEventListener('click', () => {
+        const sidebar = this.container.querySelector('#sidebar');
+        const hamburger = this.container.querySelector('#mobile-hamburger');
+        if (sidebar?.classList.contains('is-open') && hamburger) {
+          sidebar.classList.remove('is-open');
+          hamburger.setAttribute('aria-expanded', 'false');
+          hamburger.innerHTML = icon('menu');
+        }
+      });
+    }
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -821,12 +843,12 @@ export class AppLayout {
     }
   }
 
-  // ---- Hamburger Menu (Header) ----
-  toggleHamburger() {
-    const hamburger = this.container.querySelector('#hamburger');
-    const menu = this.container.querySelector('#header-menu');
-    if (!hamburger || !menu) return;
-    const isOpen = menu.classList.toggle('is-open');
+  // ---- Sidebar Mobile (Hamburger) ----
+  toggleMobileSidebar() {
+    const sidebar = this.container.querySelector('#sidebar');
+    const hamburger = this.container.querySelector('#mobile-hamburger');
+    if (!sidebar || !hamburger) return;
+    const isOpen = sidebar.classList.toggle('is-open');
     hamburger.setAttribute('aria-expanded', String(isOpen));
     hamburger.innerHTML = isOpen ? icon('close') : icon('menu');
   }
