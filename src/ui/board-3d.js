@@ -86,9 +86,11 @@ export class Board3D {
   #criarCena() {
     this.scene = new Scene()
 
-    this.camera = new PerspectiveCamera(42, 1, 0.1, 100)
-    this.camera.position.set(0, 8.8, 8.4)
-    this.camera.lookAt(0, 0, -0.2)
+    // Câmera recuada e um pouco mais alta: o tabuleiro inteiro cabe no
+    // quadrado, incluindo a moldura e as peças da borda inferior.
+    this.camera = new PerspectiveCamera(34, 1, 0.1, 100)
+    this.camera.position.set(0, 15, 10.5)
+    this.camera.lookAt(0, -0.4, 0.3)
 
     this.renderer = new WebGLRenderer({
       antialias: true,
