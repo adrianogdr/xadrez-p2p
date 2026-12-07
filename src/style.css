@@ -1580,7 +1580,7 @@ input[type="range"] {
     display: grid;
     position: fixed;
     top: 1rem;
-    left: 1rem;
+    right: 1rem;
     z-index: 50;
     width: 2.5rem;
     height: 2.5rem;

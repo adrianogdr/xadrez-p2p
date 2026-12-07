@@ -355,6 +355,8 @@ export class AppLayout {
             </label>
             <button type="button" class="btn btn-primary btn-block" id="btn-start-solo-config" data-i18n="startSolo">Iniciar Partida</button>
           </div>
+
+          ${this.renderBoardStyleSection()}
         </div>
       </section>
     `;
@@ -376,9 +378,15 @@ export class AppLayout {
             <div class="cfg-head">
               <span class="cfg-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
             </div>
-            <p class="cfg-text" data-i18n="cfgLocalDesc">Vocês alternam lances no mesmo tabuleiro. Clique para começar.</p>
+            <p class="cfg-text" data-i18n="cfgLocalDesc">Vocês alternam lances no mesmo tabuleiro. Defina os nomes e clique para começar.</p>
+            <div class="cfg-grid">
+              <input type="text" class="input" id="local-name-white" data-i18n-placeholder="nomeBrancas" placeholder="Nome (Brancas)" autocomplete="nickname">
+              <input type="text" class="input" id="local-name-black" data-i18n-placeholder="nomePretas" placeholder="Nome (Pretas)" autocomplete="nickname">
+            </div>
             <button type="button" class="btn btn-primary btn-block" id="btn-start-local-config" data-i18n="startLocal">Começar Partida</button>
           </div>
+
+          ${this.renderBoardStyleSection()}
         </div>
       </section>
     `;
@@ -408,8 +416,46 @@ export class AppLayout {
             <button type="button" class="btn btn-secondary btn-block" id="btn-join-room-config" data-i18n="joinRoom">Entrar em uma Sala</button>
             <p class="cfg-text" id="status-remote-config" role="status" aria-live="polite"></p>
           </div>
+
+          ${this.renderBoardStyleSection()}
         </div>
       </section>
+    `;
+  }
+
+  // Seção de estilo do tabuleiro (reutilizável)
+  renderBoardStyleSection() {
+    return `
+      <div class="board-style">
+        <div class="cfg-head">
+          <span class="cfg-title" data-i18n="boardStyleLabel">Tipo de tabuleiro</span>
+          <span class="cfg-hint" id="board-style-hint"></span>
+        </div>
+        <div class="board-options" role="radiogroup" aria-label="${t('boardStyleLabel')}" data-i18n-aria="boardStyleLabel">
+          <button type="button" class="board-opt" data-board-style="classico" role="radio" aria-checked="false">
+            <span class="board-opt-icon">${icon('chess')}</span>
+            <span class="board-opt-text">
+              <span class="board-opt-title" data-i18n="boardClassico">Clássico 2D</span>
+              <span class="board-opt-desc" data-i18n="boardClassicoDesc">Peças nítidas</span>
+            </span>
+          </button>
+          <button type="button" class="board-opt" data-board-style="2.5d" role="radio" aria-checked="false">
+            <span class="board-opt-icon">${icon('layers')}</span>
+            <span class="board-opt-text">
+              <span class="board-opt-title" data-i18n="board25d">2.5D</span>
+              <span class="board-opt-desc" data-i18n="board25dDesc">Relevo e sombra</span>
+            </span>
+          </button>
+          <button type="button" class="board-opt" data-board-style="3d" role="radio" aria-checked="false">
+            <span class="board-opt-icon">${icon('view_in_ar')}</span>
+            <span class="board-opt-text">
+              <span class="board-opt-title" data-i18n="board3d">3D realista</span>
+              <span class="board-opt-desc" data-i18n="board3dDesc">WebGL</span>
+            </span>
+          </button>
+        </div>
+        <p class="cfg-text board-note" id="board-style-note"></p>
+      </div>
     `;
   }
 
