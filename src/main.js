@@ -969,8 +969,20 @@ function limparMotores() {
 // ============================================================
 function restaurarNome() {
   const nome = localStorage.getItem(CHAVE_NOME);
-  const input = $('remote-name');
-  if (nome && input && !input.value) input.value = nome;
+  if (!nome) return;
+  // Preenche todos os campos de nome disponíveis
+  const inputIds = ['remote-name-config', 'remote-name', 'join-name']
+  for (const id of inputIds) {
+    const input = $(id)
+    if (input && !input.value) input.value = nome
+  }
+  // Nomes do PvP Local
+  const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas')
+  const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas')
+  const inputBrancas = $('local-name-white')
+  const inputPretas = $('local-name-black')
+  if (nomeBrancas && inputBrancas) inputBrancas.value = nomeBrancas
+  if (nomePretas && inputPretas) inputPretas.value = nomePretas
 }
 
 function salvarNome(nome) {
