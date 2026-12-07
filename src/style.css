@@ -164,6 +164,7 @@ input, textarea, select { font: inherit; color: inherit; }
   z-index: 40;
   display: flex;
   flex-direction: column;
+  transition: transform 0.3s ease;
 }
 
 .sidebar-inner {
@@ -278,6 +279,86 @@ input, textarea, select { font: inherit; color: inherit; }
   border-top: 1px solid var(--border);
 }
 
+/* Topo da sidebar: brand + botão de ocultar */
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sidebar-toggle {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-toggle:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.sidebar-toggle .icon { width: 1.125rem; height: 1.125rem; }
+
+/* Empilhamento vertical dos botões (idioma / tema) */
+.sidebar-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* Estado ativo dos botões da sidebar (idioma / tema) */
+.sidebar-btn.is-active,
+.lang-btn.is-active,
+.theme-btn.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.lang-btn.is-active .icon,
+.theme-btn.is-active .icon { color: var(--on-primary); }
+
+/* Botão flutuante para reabrir o menu quando oculto */
+.sidebar-open-btn {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+}
+
+.sidebar-open-btn:hover { border-color: var(--primary); }
+.sidebar-open-btn .icon { width: 1.25rem; height: 1.25rem; }
+
+/* Menu oculto: sidebar sai da tela e conteúdo ocupa a largura toda */
+.app-shell.sidebar-hidden .sidebar {
+  transform: translateX(-100%);
+}
+
+.app-shell.sidebar-hidden .main-content {
+  margin-left: 0;
+  width: 100%;
+}
+
 /* ---------- Main Content (com sidebar) ---------- */
 .main-content {
   flex: 1;
@@ -293,8 +374,6 @@ input, textarea, select { font: inherit; color: inherit; }
 .site-footer { display: none; }
 .header-inner,
 .header-actions,
-.segmented-lang,
-.segmented-theme,
 .header-btn,
 .header-tutorial,
 .hamburger { display: none; }
@@ -1713,6 +1792,9 @@ input[type="range"] {
   .sidebar.is-open { transform: translateX(0); }
 
   .main-content { margin-left: 0; width: 100%; }
+
+  /* No mobile o hamburger controla o menu; oculta o botão de reabrir do desktop */
+  .sidebar-open-btn { display: none !important; }
 
   /* Hamburger button no mobile */
   .mobile-hamburger {

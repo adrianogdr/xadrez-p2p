@@ -93,6 +93,23 @@ const ICONES = {
 
   chat: `
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />`,
+
+  chevron_left: `<path d="m14 6-6 6 6 6" />`,
+  chevron_right: `<path d="m10 6 6 6-6 6" />`,
+  translate: `
+    <path d="M3 5h12M9 3v2c0 5-2.5 8-6 9" />
+    <path d="M5 9c0 2.5 2.5 5 5 6" />
+    <path d="M13.5 20.5 17 12l3.5 8.5" />
+    <path d="M15 17h5" />`,
+  sunny: `
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />`,
+  moon: `<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />`,
+  palette: `
+    <path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.9 1.6-1.8 0-1.4-1.3-1.7-1.3-2.7 0-.9.8-1.5 1.8-1.5H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7Z" />
+    <circle cx="7.5" cy="11" r="1" />
+    <circle cx="12" cy="7.5" r="1" />
+    <circle cx="16" cy="10" r="1" />`,
 };
 
 export function icon(nome, classe = '') {

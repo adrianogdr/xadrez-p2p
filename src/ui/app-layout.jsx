@@ -28,6 +28,7 @@ export class AppLayout {
     this.bindEvents();
     this.syncSelectors();
     this.applyI18n();
+    this.restaurarSidebar();
 
     i18n.subscribe(() => {
       this.applyI18n();
@@ -46,26 +47,46 @@ export class AppLayout {
         <!-- Sidebar esquerda (vertical) -->
         <aside class="sidebar" id="sidebar" aria-label="Menu principal">
           <div class="sidebar-inner">
-            <button type="button" class="brand" data-action="home" aria-label="Xadrez P2P">
-              <span class="brand-logo">${icon('chess')}</span>
-              <span class="brand-name">Xadrez P2P</span>
-            </button>
+            <div class="sidebar-top">
+              <button type="button" class="brand" data-action="home" aria-label="Xadrez P2P">
+                <span class="brand-logo">${icon('chess')}</span>
+                <span class="brand-name">Xadrez P2P</span>
+              </button>
+              <button type="button" class="sidebar-toggle" id="sidebar-collapse" aria-label="Ocultar menu" title="Ocultar menu" aria-expanded="true" aria-controls="sidebar">
+                ${icon('chevron_left')}
+              </button>
+            </div>
 
             <nav class="sidebar-nav" role="navigation" aria-label="Configurações">
               <div class="sidebar-section">
                 <span class="sidebar-label" data-i18n="languageLabel">Idioma</span>
-                <div class="segmented segmented-lang sidebar-segmented" role="group" aria-label="Idioma">
-                  <button type="button" class="seg-btn" data-set-lang="pt" aria-pressed="false">PT</button>
-                  <button type="button" class="seg-btn" data-set-lang="en" aria-pressed="false">EN</button>
+                <div class="sidebar-btn-stack" role="group" aria-label="Idioma">
+                  <button type="button" class="sidebar-btn lang-btn" data-set-lang="pt" aria-pressed="false">
+                    ${icon('translate')}
+                    <span>PT</span>
+                  </button>
+                  <button type="button" class="sidebar-btn lang-btn" data-set-lang="en" aria-pressed="false">
+                    ${icon('translate')}
+                    <span>EN</span>
+                  </button>
                 </div>
               </div>
 
               <div class="sidebar-section">
                 <span class="sidebar-label" data-i18n="themeLabel">Tema</span>
-                <div class="segmented segmented-theme sidebar-segmented" role="group" aria-label="Tema visual">
-                  <button type="button" class="seg-btn" data-set-theme="claro" aria-pressed="false" data-i18n="temaClaro">Claro</button>
-                  <button type="button" class="seg-btn" data-set-theme="marrom" aria-pressed="false" data-i18n="temaMarrom">Marrom</button>
-                  <button type="button" class="seg-btn" data-set-theme="escuro" aria-pressed="false" data-i18n="temaEscuro">Escuro</button>
+                <div class="sidebar-btn-stack" role="group" aria-label="Tema visual">
+                  <button type="button" class="sidebar-btn theme-btn" data-set-theme="claro" aria-pressed="false">
+                    ${icon('sunny')}
+                    <span data-i18n="temaClaro">Claro</span>
+                  </button>
+                  <button type="button" class="sidebar-btn theme-btn" data-set-theme="marrom" aria-pressed="false">
+                    ${icon('palette')}
+                    <span data-i18n="temaMarrom">Marrom</span>
+                  </button>
+                  <button type="button" class="sidebar-btn theme-btn" data-set-theme="escuro" aria-pressed="false">
+                    ${icon('moon')}
+                    <span data-i18n="temaEscuro">Escuro</span>
+                  </button>
                 </div>
               </div>
 
@@ -143,6 +164,11 @@ export class AppLayout {
       <!-- Hamburger mobile (≤767px) -->
       <button type="button" class="mobile-hamburger" id="mobile-hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">
         ${icon('menu')}
+      </button>
+
+      <!-- Botão para reabrir o menu quando oculto (desktop) -->
+      <button type="button" class="sidebar-open-btn" id="sidebar-open" aria-label="Mostrar menu" title="Mostrar menu" aria-expanded="false" aria-controls="sidebar" hidden>
+        ${icon('chevron_right')}
       </button>
       </div>
     `;
@@ -584,6 +610,18 @@ export class AppLayout {
         return;
       }
 
+      const collapseBtn = target.closest('#sidebar-collapse');
+      if (collapseBtn) {
+        this.toggleSidebar();
+        return;
+      }
+
+      const openBtn = target.closest('#sidebar-open');
+      if (openBtn) {
+        this.toggleSidebar(false);
+        return;
+      }
+
       const actionBtn = target.closest('[data-action]');
       if (actionBtn) {
         const action = actionBtn.dataset.action;
@@ -959,6 +997,45 @@ export class AppLayout {
     const isOpen = sidebar.classList.toggle('is-open');
     hamburger.setAttribute('aria-expanded', String(isOpen));
     hamburger.innerHTML = isOpen ? icon('close') : icon('menu');
+  }
+
+  // ---- Ocultar/Mostrar menu lateral (desktop) ----
+  toggleSidebar(forcar) {
+    const shell = this.container.querySelector('.app-shell');
+    if (!shell) return;
+    const vaiOcultar = forcar === undefined
+      ? !shell.classList.contains('sidebar-hidden')
+      : Boolean(forcar);
+    shell.classList.toggle('sidebar-hidden', vaiOcultar);
+
+    // Atualiza estado dos botões (ocultar / reabrir)
+    const collapseBtn = this.container.querySelector('#sidebar-collapse');
+    const openBtn = this.container.querySelector('#sidebar-open');
+    const sidebar = this.container.querySelector('#sidebar');
+
+    if (vaiOcultar) {
+      collapseBtn?.setAttribute('aria-expanded', 'false');
+      if (openBtn) openBtn.hidden = false;
+      sidebar?.classList.remove('is-open');
+      try { localStorage.setItem('xadrez-p2p:menu-oculto', '1') } catch { /* ignora */ }
+    } else {
+      collapseBtn?.setAttribute('aria-expanded', 'true');
+      if (openBtn) openBtn.hidden = true;
+      sidebar?.classList.add('is-open');
+      try { localStorage.setItem('xadrez-p2p:menu-oculto', '0') } catch { /* ignora */ }
+    }
+
+    // Atualiza ícone do botão de reabrir
+    if (openBtn) {
+      openBtn.setAttribute('aria-expanded', String(!vaiOcultar));
+    }
+  }
+
+  // Restaura estado salvo do menu (oculto/visível) ao iniciar
+  restaurarSidebar() {
+    let oculto = false;
+    try { oculto = localStorage.getItem('xadrez-p2p:menu-oculto') === '1'; } catch { /* ignora */ }
+    if (oculto) this.toggleSidebar(true);
   }
 
   // ---- Chat Flutuante (Mobile) ----
