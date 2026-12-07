@@ -734,30 +734,56 @@ function atualizarHistorico() {
 }
 
 function atualizarCapturadas() {
-  const minhas = [];
-  const doAdversario = [];
+  const brancasCapturadas = []; // peças brancas que foram capturadas
+  const pretasCapturadas = [];  // peças pretas que foram capturadas
   const historico = motorJogo?.engine?.historico || [];
-
-  const minhaCor = modoAtual === 'solo'
-    ? motorJogo?.corHumano
-    : modoAtual === 'remoto'
-      ? (motorJogo?.minhaCor || 'w')
-      : 'w';
 
   for (const lance of historico) {
     if (!lance.captured) continue;
-    const corCapturada = lance.color === 'w' ? 'b' : 'w';
+    const corCapturada = lance.color === 'w' ? 'b' : 'w'; // cor da peça que foi capturada
     const simbolo = PECAS_UNICODE[corCapturada]?.[lance.captured];
     if (!simbolo) continue;
-    if (lance.color === minhaCor) minhas.push(simbolo);
-    else doAdversario.push(simbolo);
+    if (corCapturada === 'w') brancasCapturadas.push(simbolo);
+    else pretasCapturadas.push(simbolo);
   }
 
   const rotulo = t('capturadasLabel');
   const minhaEl = $('my-captured');
   const oppEl = $('opp-captured');
-  if (minhaEl) minhaEl.textContent = `${rotulo} ${minhas.join(' ') || '—'}`;
-  if (oppEl) oppEl.textContent = `${rotulo} ${doAdversario.join(' ') || '—'}`;
+
+  if (modoAtual === 'local') {
+    // PvP Local: my-bar (baixo) = brancas, opp-bar (topo) = pretas
+    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
+    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2');
+    
+    // minhaEl (baixo, brancas) mostra peças PRETAS capturadas (pelas brancas)
+    if (minhaEl) minhaEl.textContent = `${nomeBrancas} (${rotuloPretas}: ${pretasCapturadas.join(' ') || '—'})`;
+    // oppEl (topo, pretas) mostra peças BRANCAS capturadas (pelas pretas)
+    if (oppEl) oppEl.textContent = `${nomePretas} (${rotuloBrancas}: ${brancasCapturadas.join(' ') || '—'})`;
+  } else {
+    const rotulo = t('capturadasLabel');
+    const minhaEl = $('my-captured');
+    const oppEl = $('opp-captured');
+    
+    const minhaCor = modoAtual === 'solo'
+      ? motorJogo?.corHumano
+      : modoAtual === 'remoto'
+        ? (motorJogo?.minhaCor || 'w')
+        : 'w';
+
+    const minhas = [];
+    const doAdversario = [];
+    for (const lance of historico) {
+      if (!lance.captured) continue;
+      const corCapturada = lance.color === 'w' ? 'b' : 'w';
+      const simbolo = PECAS_UNICODE[corCapturada]?.[lance.captured];
+      if (!simbolo) continue;
+      if (lance.color === minhaCor) minhas.push(simbolo);
+      else doAdversario.push(simbolo);
+    }
+    if (minhaEl) minhaEl.textContent = `${rotulo} ${minhas.join(' ') || '—'}`;
+    if (oppEl) oppEl.textContent = `${rotulo} ${doAdversario.join(' ') || '—'}`;
+  }
 }
 
 function atualizarJogadores() {
@@ -774,7 +800,11 @@ function atualizarJogadores() {
       motorJogo.corHumano === 'w' ? `${ia} (${rotuloPretas})` : `${ia} (${rotuloBrancas})`
     );
   } else if (modoAtual === 'local') {
-    layout.setPlayerNames(rotuloBrancas, rotuloPretas);
+    // Permite nomes personalizados via localStorage ou usa padrão
+    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || ('Jogador 1 (' + rotuloBrancas + ')');
+    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || ('Jogador 2 (' + rotuloPretas + ')');
+    // my-bar (baixo) = brancas, opp-bar (topo) = pretas
+    layout.setPlayerNames(nomeBrancas, nomePretas);
   } else if (modoAtual === 'remoto' && motorJogo) {
     const minhaCor = motorJogo.minhaCor || 'w';
     const lado = minhaCor === 'w' ? rotuloBrancas : rotuloPretas;
