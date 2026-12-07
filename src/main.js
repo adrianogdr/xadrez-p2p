@@ -423,6 +423,9 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
 
   try {
     motorJogo = new ModoRemoto({ nome, codigo, corPreferida, souCriador });
+    // Define minhaCor imediatamente para o criador usar a cor escolhida.
+    // Para o cliente, será sobrescrito pelo evento onCorAtribuida (estado da sala).
+    if (souCriador) motorJogo.minhaCor = corPreferida;
     ligarMotorJogo();
     configurarPainelLateral();
     layout.setGameModeLabel(t(rotuloModoKey));
@@ -826,8 +829,9 @@ function atualizarJogadores() {
     const corAdversario = minhaCor === 'w' ? 'b' : 'w';
     const lado = minhaCor === 'w' ? rotuloBrancas : rotuloPretas;
     const ladoAdversario = corAdversario === 'w' ? rotuloBrancas : rotuloPretas;
+    const meuNome = motorJogo.nome || t('voce');
     layout.setPlayerNames(
-      `${t('voce')} (${lado})`,
+      `${meuNome} (${lado})`,
       `${motorJogo.adversario?.nome || t('adversario')} (${ladoAdversario})`
     );
   }
