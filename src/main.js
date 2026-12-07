@@ -697,10 +697,19 @@ function atualizarStatus(estado = null) {
 
   let texto;
   if (modoAtual === 'solo' && motorJogo) {
-    texto = engine.turno === motorJogo.corHumano ? t('suaVez') : t('vezAdversario');
+    // Modo solo: adversário é a CPU/IA
+    texto = engine.turno === motorJogo.corHumano ? t('suaVez') : t('vezCpu');
   } else if (modoAtual === 'remoto' && motorJogo) {
+    // PvP remoto: mostra o nome do adversário
+    const nomeOponente = motorJogo.adversario?.nome || t('adversario');
     if (!motorJogo.minhaCor) texto = t('aguardando');
-    else texto = engine.turno === motorJogo.minhaCor ? t('suaVez') : t('vezAdversario');
+    else texto = engine.turno === motorJogo.minhaCor ? t('suaVez') : t('vezDe', { nome: nomeOponente });
+  } else if (modoAtual === 'local') {
+    // PvP local: mostra o nome do jogador da vez
+    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
+    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2');
+    const nomeDaVez = engine.turno === 'w' ? nomeBrancas : nomePretas;
+    texto = t('vezDe', { nome: nomeDaVez });
   } else {
     texto = engine.turno === 'w' ? t('vezBrancas') : t('vezPretas');
   }
