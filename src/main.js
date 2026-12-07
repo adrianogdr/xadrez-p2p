@@ -316,6 +316,12 @@ async function iniciarSolo() {
 }
 
 function iniciarLocal() {
+  // Salva nomes dos jogadores locais ANTES de iniciar
+  const nomeBrancas = $('local-name-white')?.value?.trim() || '';
+  const nomePretas = $('local-name-black')?.value?.trim() || '';
+  if (nomeBrancas) localStorage.setItem('xadrez-p2p:local-nome-brancas', nomeBrancas);
+  if (nomePretas) localStorage.setItem('xadrez-p2p:local-nome-pretas', nomePretas);
+
   encerrarPartidaAtual();
 
   modoAtual = 'local';
