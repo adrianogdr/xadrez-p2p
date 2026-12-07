@@ -807,10 +807,10 @@ function atualizarJogadores() {
     );
   } else if (modoAtual === 'local') {
     // Permite nomes personalizados via localStorage ou usa padrão
-    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || ('Jogador 1 (' + rotuloBrancas + ')');
-    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || ('Jogador 2 (' + rotuloPretas + ')');
+    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
+    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2');
     // my-bar (baixo) = brancas, opp-bar (topo) = pretas
-    layout.setPlayerNames(nomeBrancas, nomePretas);
+    layout.setPlayerNames(nomeBrancas + ' (' + rotuloBrancas + ')', nomePretas + ' (' + rotuloPretas + ')');
   } else if (modoAtual === 'remoto' && motorJogo) {
     const minhaCor = motorJogo.minhaCor || 'w';
     const lado = minhaCor === 'w' ? rotuloBrancas : rotuloPretas;
