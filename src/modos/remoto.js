@@ -46,7 +46,9 @@ export class ModoRemoto {
     this.sala.addEventListener('sala-atualizada', (e) => {
       const info = e.detail
       if (info?.cores) {
-        if (info.cores.w === this.sala.meuId) this.minhaCor = 'w'
+        // Usa a cor resolvida pelo SalaXadrez (inclui fallback p/ cliente)
+        if (info.cor) this.minhaCor = info.cor
+        else if (info.cores.w === this.sala.meuId) this.minhaCor = 'w'
         else if (info.cores.b === this.sala.meuId) this.minhaCor = 'b'
         this.callbacks.onCorAtribuida?.(this.minhaCor, info.cores)
       }

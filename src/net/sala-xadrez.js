@@ -154,7 +154,7 @@ export class SalaXadrez extends EventTarget {
           else if (info.cores.b === info.dono) this.corAtribuida = 'w'
         }
       }
-      this._emitir('sala-atualizada', info)
+      this._emitir('sala-atualizada', { ...info, cor: this.corAtribuida })
     }, { replay: true })
 
     // Estado do jogo sincronizado
