@@ -441,14 +441,14 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
 
     layout.setRemoteStatus(t('conectado'), 'success');
     layout.switchView('game');
-    // Orientação do tabuleiro:
-    // - Criador: usa a cor escolhida na tela de config
-    // - Cliente: usa a cor definida pelo estado da sala (onCorAtribuida)
+    // Tabuleiro em posição FIXA (brancas embaixo, pretas em cima) para
+    // host e cliente verem o mesmo layout. A cor escolhida só define de
+    // quem é a vez.
     const minhaCor = souCriador
       ? corPreferida
       : (motorJogo.minhaCor || (corPreferida === 'w' ? 'b' : 'w'))
     motorJogo.minhaCor = minhaCor
-    prepararTabuleiro(minhaCor);
+    prepararTabuleiro('w');
     atualizarStatus(motorJogo.engine.serializar());
     atualizarJogadores();
 
@@ -544,7 +544,8 @@ function ligarMotorJogo() {
     motorJogo.on('onCorAtribuida', (cor) => {
       if (cor) {
         motorJogo.minhaCor = cor;
-        tabuleiro?.setOrientacao(cor);
+        // Tabuleiro permanece em posição fixa (brancas embaixo).
+        // A cor só define de quem é a vez.
         atualizarJogadores();
         atualizarStatus(motorJogo.engine.serializar());
       }
