@@ -449,7 +449,9 @@ export class BoardRenderer {
 
     this.grupoArrastando.innerHTML = ''
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-    g.setAttribute('transform', `translate(${x}, ${y})`)
+    // Compensa margem/sombra do estilo 2.5D para centrar visualmente no cursor
+    const offset = this.estilo === '2.5d' ? this.tamanhoCasa * 0.03 : 0
+    g.setAttribute('transform', `translate(${x - offset}, ${y - offset})`)
     g.setAttribute('filter', `url(#sombra-arrastar-${this.uid})`)
     g.style.pointerEvents = 'none'
 
