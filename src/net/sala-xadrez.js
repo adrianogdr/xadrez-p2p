@@ -144,9 +144,15 @@ export class SalaXadrez extends EventTarget {
     this.salaInfo.onChange(() => {
       const info = this.salaInfo.get()
       if (info?.cores) {
-        // Descobrir minha cor
+        // Descobrir minha cor diretamente
         if (info.cores.w === this.meuId) this.corAtribuida = 'w'
         else if (info.cores.b === this.meuId) this.corAtribuida = 'b'
+        // Cliente: cor não atribuída ainda (criador definiu como null).
+        // Determina a cor oposta à do criador/dono.
+        else if (!this.souCriadorInicial && info.dono) {
+          if (info.cores.w === info.dono) this.corAtribuida = 'b'
+          else if (info.cores.b === info.dono) this.corAtribuida = 'w'
+        }
       }
       this._emitir('sala-atualizada', info)
     }, { replay: true })

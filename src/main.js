@@ -438,7 +438,14 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
 
     layout.setRemoteStatus(t('conectado'), 'success');
     layout.switchView('game');
-    prepararTabuleiro(motorJogo.minhaCor || 'w');
+    // Orientação do tabuleiro:
+    // - Criador: usa a cor escolhida na tela de config
+    // - Cliente: usa a cor definida pelo estado da sala (onCorAtribuida)
+    const minhaCor = souCriador
+      ? corPreferida
+      : (motorJogo.minhaCor || (corPreferida === 'w' ? 'b' : 'w'))
+    motorJogo.minhaCor = minhaCor
+    prepararTabuleiro(minhaCor);
     atualizarStatus(motorJogo.engine.serializar());
     atualizarJogadores();
 
@@ -816,10 +823,12 @@ function atualizarJogadores() {
     layout.setPlayerNames(nomeBrancas + ' (' + rotuloBrancas + ')', nomePretas + ' (' + rotuloPretas + ')');
   } else if (modoAtual === 'remoto' && motorJogo) {
     const minhaCor = motorJogo.minhaCor || 'w';
+    const corAdversario = minhaCor === 'w' ? 'b' : 'w';
     const lado = minhaCor === 'w' ? rotuloBrancas : rotuloPretas;
+    const ladoAdversario = corAdversario === 'w' ? rotuloBrancas : rotuloPretas;
     layout.setPlayerNames(
       `${t('voce')} (${lado})`,
-      motorJogo.adversario?.nome || t('adversario')
+      `${motorJogo.adversario?.nome || t('adversario')} (${ladoAdversario})`
     );
   }
 }
