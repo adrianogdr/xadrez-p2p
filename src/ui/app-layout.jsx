@@ -183,11 +183,7 @@ export class AppLayout {
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
           <span class="status-pill" id="status-text" role="status" aria-live="polite"></span>
-          <div class="view-bar-actions">
-            <button type="button" class="view-btn" id="btn-focus-mode" data-i18n-aria="focusMode" aria-label="${t('focusMode')}" title="${t('focusMode')}">
-              ${icon('fullscreen')}
-            </button>
-          </div>
+          <div class="view-bar-actions"></div>
         </div>
 
         <div class="game-layout">

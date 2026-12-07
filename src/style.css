@@ -770,13 +770,16 @@ input[type="range"] {
     flex-direction: column;
     padding: 0;
     max-width: none;
+    width: 100%;
   }
 
   .view#view-game.is-active .game-layout {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: 1fr 352px; /* 22rem = 352px exactly */
     gap: 0;
+    width: 100%;
+    overflow: hidden;
   }
 
   .view#view-game.is-active .board-area {
