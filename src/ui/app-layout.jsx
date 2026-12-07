@@ -69,6 +69,30 @@ export class AppLayout {
               </div>
 
               <div class="sidebar-section">
+                <span class="sidebar-label" data-i18n="boardStyleLabel">Tabuleiro</span>
+                <div class="board-options sidebar-board-options" role="radiogroup" aria-label="${t('boardStyleLabel')}" data-i18n-aria="boardStyleLabel">
+                  <button type="button" class="board-opt" data-board-style="classico" role="radio" aria-checked="false">
+                    <span class="board-opt-icon">${icon('chess')}</span>
+                    <span class="board-opt-text">
+                      <span class="board-opt-title" data-i18n="boardClassico">Clássico 2D</span>
+                    </span>
+                  </button>
+                  <button type="button" class="board-opt" data-board-style="2.5d" role="radio" aria-checked="false">
+                    <span class="board-opt-icon">${icon('layers')}</span>
+                    <span class="board-opt-text">
+                      <span class="board-opt-title" data-i18n="board25d">2.5D</span>
+                    </span>
+                  </button>
+                  <button type="button" class="board-opt" data-board-style="3d" role="radio" aria-checked="false">
+                    <span class="board-opt-icon">${icon('view_in_ar')}</span>
+                    <span class="board-opt-text">
+                      <span class="board-opt-title" data-i18n="board3d">3D realista</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="sidebar-section">
                 <button type="button" class="sidebar-btn sidebar-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
                   ${icon('school')}
                   <span data-i18n="tutorial">Tutorial</span>
