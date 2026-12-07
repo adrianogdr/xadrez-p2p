@@ -349,8 +349,8 @@ async function criarSala() {
     return;
   }
 
-  // Lê a cor selecionada (padrão: brancas)
-  const corSelecionada = $('[data-color].is-active')?.dataset?.color || 'w';
+  // Lê a cor selecionada do AppLayout (padrão: brancas)
+  const corSelecionada = layout?.colorStyle || 'w';
 
   salvarNome(nome);
   const codigo = normalizarCodigo($('room-code-config')?.value || $('room-code')?.value) || gerarCodigo();

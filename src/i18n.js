@@ -73,7 +73,7 @@ export const translations = {
     colorWhite: 'Brancas',
     colorWhiteDesc: 'Você embaixo',
     colorBlack: 'Pretas',
-    colorBlackDesc: 'Você em cima',
+    colorBlackDesc: 'Você embaixo',
 
     // ---------- Rodapé / apoio ----------
     footerNote: 'Sem cadastro · Roda 100% no navegador',
@@ -313,7 +313,7 @@ export const translations = {
     colorWhite: 'White',
     colorWhiteDesc: 'You at bottom',
     colorBlack: 'Black',
-    colorBlackDesc: 'You at top',
+    colorBlackDesc: 'You at bottom',
 
     // ---------- Footer / support ----------
     footerNote: 'No sign-up · Runs 100% in the browser',

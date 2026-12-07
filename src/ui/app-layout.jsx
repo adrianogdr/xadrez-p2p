@@ -1118,6 +1118,7 @@ export class AppLayout {
     const theme = themeManager.getTheme();
 
     this.updateBoardStyleUI();
+    this.updateColorStyleUI();
 
     this.container.querySelectorAll('[data-set-lang]').forEach((btn) => {
       const active = btn.dataset.setLang === language;
