@@ -1297,6 +1297,9 @@ input[type="range"] {
   border-radius: 1rem;
   padding: 2rem 1.5rem;
   box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .config-card .cfg-head {
