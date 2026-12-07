@@ -904,8 +904,13 @@ input[type="range"] {
     display: flex;
     flex-direction: column;
     height: 100%;
+    gap: 0.5rem;
     background: var(--surface);
     border-right: 1px solid var(--border);
+  }
+
+  .view#view-game.is-active .board-area > .player-bar {
+    margin-bottom: 0;
   }
 
   .view#view-game.is-active .board-area > .player-bar:first-child {
@@ -929,6 +934,7 @@ input[type="range"] {
   }
 
   .view#view-game.is-active .think-panel {
+    margin-top: 0;
     border-radius: 0;
     border-width: 0 1px 0 0;
     background: var(--surface);
