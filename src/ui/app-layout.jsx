@@ -18,6 +18,7 @@ export class AppLayout {
     this.boardStyle = ['classico', '2.5d', '3d'].includes(callbacks.boardStyle)
       ? callbacks.boardStyle
       : 'classico';
+    this.colorStyle = 'w';
     this.modalResolve = null;
     this.modalReject = null;
     this.pixPayload = '';
@@ -436,12 +437,31 @@ export class AppLayout {
               <input type="text" id="remote-name-config" class="input" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname">
               <input type="text" id="room-code-config" class="input font-mono" data-i18n-placeholder="codigoSalaPlaceholder" placeholder="Código da sala (opcional)" autocomplete="off" autocapitalize="characters">
             </div>
-            <button type="button" class="btn btn-primary btn-block" id="btn-create-room-config" data-i18n="createRoom">Criar e Compartilhar Link</button>
+            
+            <div class="color-selector">
+              <span class="sidebar-label" data-i18n="colorLabel">Suas peças</span>
+              <div class="color-options" role="radiogroup" aria-label="${t('colorLabel')}" data-i18n-aria="colorLabel">
+                <button type="button" class="color-opt" data-color="w" role="radio" aria-checked="true">
+                  <span class="color-opt-icon">${icon('chess')}</span>
+                  <span class="color-opt-text">
+                    <span class="color-opt-title" data-i18n="colorWhite">Brancas</span>
+                    <span class="color-opt-desc" data-i18n="colorWhiteDesc">Você embaixo</span>
+                  </span>
+                </button>
+                <button type="button" class="color-opt" data-color="b" role="radio" aria-checked="false">
+                  <span class="color-opt-icon">${icon('chess')}</span>
+                  <span class="color-opt-text">
+                    <span class="color-opt-title" data-i18n="colorBlack">Pretas</span>
+                    <span class="color-opt-desc" data-i18n="colorBlackDesc">Você em cima</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+            
+            <button type="button" class="btn btn-primary btn-block" id="btn-create-room-config" data-i18n="createRoom">Criar Partida</button>
             <button type="button" class="btn btn-secondary btn-block" id="btn-join-room-config" data-i18n="joinRoom">Entrar em uma Sala</button>
             <p class="cfg-text" id="status-remote-config" role="status" aria-live="polite"></p>
           </div>
-
-          ${this.renderBoardStyleSection()}
         </div>
       </section>
     `;
@@ -609,6 +629,12 @@ export class AppLayout {
         return;
       }
 
+      const colorBtn = target.closest('[data-color]');
+      if (colorBtn) {
+        this.setColorStyle(colorBtn.dataset.color);
+        return;
+      }
+
       const id = target.closest('button, input')?.id || target.id;
 
       switch (id) {
@@ -688,6 +714,22 @@ export class AppLayout {
       proxima.focus();
       this.setBoardStyle(proxima.dataset.boardStyle);
       this.callbacks.onBoardStyleChange?.(proxima.dataset.boardStyle);
+    });
+
+    // Navegação por teclado no seletor de cor
+    this.container.addEventListener('keydown', (event) => {
+      const opt = event.target.closest?.('[data-color]');
+      if (!opt) return;
+      const navegacao = ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'];
+      if (!navegacao.includes(event.key)) return;
+
+      event.preventDefault();
+      const opcoes = [...this.container.querySelectorAll('[data-color]')];
+      const passo = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+      const indice = (opcoes.indexOf(opt) + passo + opcoes.length) % opcoes.length;
+      const proxima = opcoes[indice];
+      proxima.focus();
+      this.setColorStyle(proxima.dataset.color);
     });
 
     this.container.addEventListener('submit', (event) => {
@@ -1054,6 +1096,21 @@ export class AppLayout {
     const note = this.container.querySelector('#board-style-note');
     if (hint) hint.textContent = t(hintKey);
     if (note) note.textContent = t(noteKey);
+  }
+
+  setColorStyle(color) {
+    if (!['w', 'b'].includes(color)) return;
+    this.colorStyle = color;
+    this.updateColorStyleUI();
+  }
+
+  updateColorStyleUI() {
+    this.container.querySelectorAll('[data-color]').forEach((btn) => {
+      const active = btn.dataset.color === this.colorStyle;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
   }
 
   syncSelectors() {

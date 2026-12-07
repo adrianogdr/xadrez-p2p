@@ -349,6 +349,9 @@ async function criarSala() {
     return;
   }
 
+  // Lê a cor selecionada (padrão: brancas)
+  const corSelecionada = $('[data-color].is-active')?.dataset?.color || 'w';
+
   salvarNome(nome);
   const codigo = normalizarCodigo($('room-code-config')?.value || $('room-code')?.value) || gerarCodigo();
 
@@ -357,7 +360,7 @@ async function criarSala() {
   if (btn) { btn.disabled = true; btn.textContent = t('criandoSala'); }
 
   try {
-    await conectarRemoto(nome, codigo, true);
+    await conectarRemoto(nome, codigo, true, corSelecionada);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = originalText || t('createRoom'); }
   }
@@ -410,7 +413,7 @@ async function entrarSalaViaConvite() {
   await conectarRemoto(nome, codigo, false);
 }
 
-async function conectarRemoto(nome, codigo, souCriador) {
+async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
   encerrarPartidaAtual();
 
   modoAtual = 'remoto';
@@ -419,7 +422,7 @@ async function conectarRemoto(nome, codigo, souCriador) {
   layout.setRemoteStatus(souCriador ? t('criandoSala') : t('conectandoSala'));
 
   try {
-    motorJogo = new ModoRemoto({ nome, codigo, corPreferida: 'w', souCriador });
+    motorJogo = new ModoRemoto({ nome, codigo, corPreferida, souCriador });
     ligarMotorJogo();
     configurarPainelLateral();
     layout.setGameModeLabel(t(rotuloModoKey));

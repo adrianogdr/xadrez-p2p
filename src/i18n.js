@@ -69,6 +69,11 @@ export const translations = {
     nomePretas: 'Nome (Pretas)',
     codigoSalaPlaceholder: 'Código da sala (opcional)',
     eloLabel: 'Nível {nivel} · Elo ~{elo}',
+    colorLabel: 'Suas peças',
+    colorWhite: 'Brancas',
+    colorWhiteDesc: 'Você embaixo',
+    colorBlack: 'Pretas',
+    colorBlackDesc: 'Você em cima',
 
     // ---------- Rodapé / apoio ----------
     footerNote: 'Sem cadastro · Roda 100% no navegador',
@@ -304,6 +309,11 @@ export const translations = {
     seuNome: 'Your name',
     codigoSalaPlaceholder: 'Room code (optional)',
     eloLabel: 'Level {nivel} · Elo ~{elo}',
+    colorLabel: 'Your pieces',
+    colorWhite: 'White',
+    colorWhiteDesc: 'You at bottom',
+    colorBlack: 'Black',
+    colorBlackDesc: 'You at top',
 
     // ---------- Footer / support ----------
     footerNote: 'No sign-up · Runs 100% in the browser',
