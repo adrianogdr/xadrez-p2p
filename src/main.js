@@ -720,15 +720,20 @@ function atualizarStatus(estado = null) {
 
   layout.setStatus(texto, Boolean(engine.emXeque));
 
-  const minhaCor = modoAtual === 'solo'
-    ? motorJogo?.corHumano
-    : modoAtual === 'remoto'
-      ? motorJogo?.minhaCor
-      : 'w';
-
-  const minhaVez = !engine.fimDeJogo && engine.turno === minhaCor;
-  $('my-bar')?.classList.toggle('is-active', Boolean(minhaVez));
-  $('opp-bar')?.classList.toggle('is-active', !engine.fimDeJogo && !minhaVez);
+  // Destaque da barra ativa:
+  // - PvP (remoto/local): barras organizadas por cor (embaixo=brancas, em cima=pretas)
+  // - Solo: embaixo = humano, em cima = CPU
+  const emJogo = !engine.fimDeJogo;
+  if (modoAtual === 'solo') {
+    const minhaVez = engine.turno === motorJogo?.corHumano;
+    $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && minhaVez));
+    $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !minhaVez));
+  } else {
+    // Barras por cor: em cima (opp-bar) = pretas, embaixo (my-bar) = brancas
+    const vezBrancas = engine.turno === 'w';
+    $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vezBrancas));
+    $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
+  }
 }
 
 function atualizarHistorico() {
@@ -835,15 +840,19 @@ function atualizarJogadores() {
     // my-bar (baixo) = brancas, opp-bar (topo) = pretas
     layout.setPlayerNames(nomeBrancas + ' (' + rotuloBrancas + ')', nomePretas + ' (' + rotuloPretas + ')');
   } else if (modoAtual === 'remoto' && motorJogo) {
+    // Barras organizadas por cor (tabuleiro fixo):
+    // barra de baixo = brancas, barra de cima = pretas
     const minhaCor = motorJogo.minhaCor || 'w';
-    const corAdversario = minhaCor === 'w' ? 'b' : 'w';
-    const lado = minhaCor === 'w' ? rotuloBrancas : rotuloPretas;
-    const ladoAdversario = corAdversario === 'w' ? rotuloBrancas : rotuloPretas;
     const meuNome = motorJogo.nome || t('voce');
-    layout.setPlayerNames(
-      `${meuNome} (${lado})`,
-      `${motorJogo.adversario?.nome || t('adversario')} (${ladoAdversario})`
-    );
+    const nomeAdversario = motorJogo.adversario?.nome || t('adversario');
+    // Quem tem brancas fica embaixo; quem tem pretas fica em cima
+    const barraBaixo = minhaCor === 'w'
+      ? `${meuNome} (${rotuloBrancas})`
+      : `${nomeAdversario} (${rotuloBrancas})`;
+    const barraCima = minhaCor === 'b'
+      ? `${meuNome} (${rotuloPretas})`
+      : `${nomeAdversario} (${rotuloPretas})`;
+    layout.setPlayerNames(barraBaixo, barraCima);
   }
 }
 
