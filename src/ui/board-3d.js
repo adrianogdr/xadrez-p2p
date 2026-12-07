@@ -741,6 +741,17 @@ export class Board3D {
       malha.position.x = pos.x
       malha.position.z = pos.z
     }
+    // Reposiciona a câmera para manter a perspectiva do jogador
+    // Brancas: câmera no lado +Z olhando para o centro
+    // Pretas: câmera no lado -Z olhando para o centro (rotação 180°)
+    if (this.orientacao === 'w') {
+      this.camera.position.set(0, 15, 10.5)
+      this.camera.lookAt(0, -0.4, 0.3)
+    } else {
+      this.camera.position.set(0, 15, -10.5)
+      this.camera.lookAt(0, -0.4, -0.3)
+    }
+    this.camera.updateProjectionMatrix()
     this.#criarCoordenadas()
     this.renderizar()
   }
