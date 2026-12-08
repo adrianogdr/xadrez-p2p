@@ -746,6 +746,25 @@ input, textarea, select { font: inherit; color: inherit; }
   display: none;
 }
 
+/* Seleção preenche o botão por completo, igual aos demais botões do menu */
+.sidebar-board-options .board-opt.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.sidebar-board-options .board-opt.is-active .board-opt-icon {
+  background: color-mix(in srgb, var(--on-primary) 20%, transparent);
+  border-color: color-mix(in srgb, var(--on-primary) 45%, transparent);
+  color: var(--on-primary);
+}
+
+.sidebar-board-options .board-opt.is-active .board-opt-title {
+  color: var(--on-primary);
+}
+
 /* ---------- Controles ---------- */
 input[type="range"] {
   width: 100%;
