@@ -1017,8 +1017,11 @@ input[type="range"] {
   .view#view-game.is-active .board-container {
     flex: 1;
     min-height: 0;
-    width: 100%;
+    /* Quadrado que preenche a altura disponível e fica centralizado na
+       horizontal — escala correta mesmo em monitores ultrawide. */
+    align-self: center;
     aspect-ratio: 1 / 1;
+    max-width: 100%;
     border-radius: 0;
     border: none;
     background: transparent;

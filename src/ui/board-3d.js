@@ -89,8 +89,13 @@ export class Board3D {
     // Câmera recuada e um pouco mais alta: o tabuleiro inteiro cabe no
     // quadrado, incluindo a moldura e as peças da borda inferior.
     this.camera = new PerspectiveCamera(34, 1, 0.1, 100)
-    this.camera.position.set(0, 15, 10.5)
-    this.camera.lookAt(0, -0.4, 0.3)
+    // Raio da esfera que envolve o tabuleiro + moldura + peças + margem.
+    this.raioEnquadramento = 6.9
+    // Alvo e direção base da câmera (dependem da orientação).
+    this.alvoCamera = new Vector3(0, -0.4, 0.3)
+    this.dirCamera = new Vector3(0, 15, 10.5).sub(this.alvoCamera).normalize()
+    this.camera.position.copy(this.alvoCamera).add(this.dirCamera.clone().multiplyScalar(18))
+    this.camera.lookAt(this.alvoCamera)
 
     this.renderer = new WebGLRenderer({
       antialias: true,
@@ -530,9 +535,32 @@ export class Board3D {
     this.renderer.setSize(largura, altura, false)
     this.camera.aspect = largura / altura
     this.camera.updateProjectionMatrix()
+    this.#enquadrarTabuleiro()
     this.canvas.style.width = '100%'
     this.canvas.style.height = '100%'
     this.#desenhar()
+  }
+
+  // Enquadra o tabuleiro inteiro qualquer que seja a proporção do container,
+  // recuando a câmera o bastante para o conteúdo caber na vertical e na
+  // horizontal (evita cortes em monitores ultrawide/vertical).
+  #enquadrarTabuleiro() {
+    const fov = (this.camera.fov * Math.PI) / 180
+    const aspecto = Math.max(this.camera.aspect || 1, 0.05)
+    const raio = this.raioEnquadramento || 6.9
+    // Meio-ângulo vertical e horizontal do frustum.
+    const meioV = fov / 2
+    const meioH = Math.atan(Math.tan(meioV) * aspecto)
+    // Distância para a esfera de raio "raio" caber em cada eixo (usa seno,
+    // conservador, para não cortar as peças).
+    const distV = raio / Math.sin(meioV)
+    const distH = raio / Math.sin(meioH)
+    const dist = Math.max(distV, distH)
+    this.camera.position
+      .copy(this.alvoCamera)
+      .add(this.dirCamera.clone().multiplyScalar(dist))
+    this.camera.lookAt(this.alvoCamera)
+    this.camera.updateProjectionMatrix()
   }
 
   #ndcDoEvento(e) {
@@ -745,13 +773,13 @@ export class Board3D {
     // Brancas: câmera no lado +Z olhando para o centro
     // Pretas: câmera no lado -Z olhando para o centro (rotação 180°)
     if (this.orientacao === 'w') {
-      this.camera.position.set(0, 15, 10.5)
-      this.camera.lookAt(0, -0.4, 0.3)
+      this.alvoCamera.set(0, -0.4, 0.3)
+      this.dirCamera.set(0, 15, 10.5).sub(this.alvoCamera).normalize()
     } else {
-      this.camera.position.set(0, 15, -10.5)
-      this.camera.lookAt(0, -0.4, -0.3)
+      this.alvoCamera.set(0, -0.4, -0.3)
+      this.dirCamera.set(0, 15, -10.5).sub(this.alvoCamera).normalize()
     }
-    this.camera.updateProjectionMatrix()
+    this.#enquadrarTabuleiro()
     this.#criarCoordenadas()
     this.renderizar()
   }
