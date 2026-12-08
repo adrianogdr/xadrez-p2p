@@ -992,10 +992,9 @@ input[type="range"] {
     flex-direction: column;
   }
 
-  .view#view-game.is-active .main-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+  /* main-content é o PAI da view; usa :has() para remover o padding
+     quando a partida está ativa (evita 100vh + 96px de altura extra). */
+  .main-content:has(#view-game.is-active) {
     padding: 0;
     max-width: none;
     width: 100%;
@@ -1783,9 +1782,7 @@ input[type="range"] {
     aspect-ratio: 1 / 1;
     max-height: 60vh;
   }
-  .view#view-game.is-active .site-header,
-  .view#view-game.is-active .site-footer { display: block; }
-  .view#view-game.is-active .main-content { padding: 1.5rem; max-width: 64rem; }
+  .main-content:has(#view-game.is-active) { padding: 1.5rem; max-width: 64rem; }
 }
 
 /* Desktop (1366px+) */
