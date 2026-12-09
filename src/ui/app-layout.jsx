@@ -465,20 +465,27 @@ export class AppLayout {
             </div>
             
             <div class="color-selector">
-              <span class="sidebar-label" data-i18n="colorLabel">Suas peças</span>
+              <span class="sidebar-label" data-i18n="colorLabel">Cores</span>
               <div class="color-options" role="radiogroup" aria-label="${t('colorLabel')}" data-i18n-aria="colorLabel">
                 <button type="button" class="color-opt" data-color="w" role="radio" aria-checked="true">
                   <span class="color-opt-icon">${icon('chess')}</span>
                   <span class="color-opt-text">
                     <span class="color-opt-title" data-i18n="colorWhite">Brancas</span>
-                    <span class="color-opt-desc" data-i18n="colorWhiteDesc">Você embaixo</span>
+                    <span class="color-opt-desc" data-i18n="colorWhiteDesc">Você fica com as brancas</span>
                   </span>
                 </button>
                 <button type="button" class="color-opt" data-color="b" role="radio" aria-checked="false">
                   <span class="color-opt-icon">${icon('chess')}</span>
                   <span class="color-opt-text">
                     <span class="color-opt-title" data-i18n="colorBlack">Pretas</span>
-                    <span class="color-opt-desc" data-i18n="colorBlackDesc">Você em cima</span>
+                    <span class="color-opt-desc" data-i18n="colorBlackDesc">Você fica com as pretas</span>
+                  </span>
+                </button>
+                <button type="button" class="color-opt color-opt-random" data-color="random" role="radio" aria-checked="false">
+                  <span class="color-opt-icon">${icon('casino')}</span>
+                  <span class="color-opt-text">
+                    <span class="color-opt-title" data-i18n="colorRandom">Sortear</span>
+                    <span class="color-opt-desc" data-i18n="colorRandomDesc">Cor definida ao criar</span>
                   </span>
                 </button>
               </div>
@@ -1176,7 +1183,7 @@ export class AppLayout {
   }
 
   setColorStyle(color) {
-    if (!['w', 'b'].includes(color)) return;
+    if (!['w', 'b', 'random'].includes(color)) return;
     this.colorStyle = color;
     this.updateColorStyleUI();
   }

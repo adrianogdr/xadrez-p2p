@@ -110,6 +110,14 @@ const ICONES = {
     <circle cx="7.5" cy="11" r="1" />
     <circle cx="12" cy="7.5" r="1" />
     <circle cx="16" cy="10" r="1" />`,
+
+  casino: `
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="16" cy="8" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="8" cy="16" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="16" cy="16" r="1.1" fill="currentColor" stroke="none" />`,
 };
 
 export function icon(nome, classe = '') {

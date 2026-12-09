@@ -654,6 +654,11 @@ input, textarea, select { font: inherit; color: inherit; }
   gap: 0.5rem;
 }
 
+/* "Sortear" ocupa a linha inteira abaixo de Brancas/Pretas */
+.color-opt-random {
+  grid-column: 1 / -1;
+}
+
 .color-opt {
   display: flex;
   flex-direction: row;

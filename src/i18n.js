@@ -69,11 +69,13 @@ export const translations = {
     nomePretas: 'Nome (Pretas)',
     codigoSalaPlaceholder: 'Código da sala (opcional)',
     eloLabel: 'Nível {nivel} · Elo ~{elo}',
-    colorLabel: 'Suas peças',
+    colorLabel: 'Cores',
     colorWhite: 'Brancas',
-    colorWhiteDesc: 'Você embaixo',
+    colorWhiteDesc: 'Você fica com as brancas',
     colorBlack: 'Pretas',
-    colorBlackDesc: 'Você embaixo',
+    colorBlackDesc: 'Você fica com as pretas',
+    colorRandom: 'Sortear',
+    colorRandomDesc: 'Cor definida ao criar',
 
     // ---------- Rodapé / apoio ----------
     footerNote: 'Sem cadastro · Roda 100% no navegador',
@@ -310,11 +312,13 @@ export const translations = {
     seuNome: 'Your name',
     codigoSalaPlaceholder: 'Room code (optional)',
     eloLabel: 'Level {nivel} · Elo ~{elo}',
-    colorLabel: 'Your pieces',
+    colorLabel: 'Colors',
     colorWhite: 'White',
-    colorWhiteDesc: 'You at bottom',
+    colorWhiteDesc: 'You play white',
     colorBlack: 'Black',
-    colorBlackDesc: 'You at bottom',
+    colorBlackDesc: 'You play black',
+    colorRandom: 'Random',
+    colorRandomDesc: 'Chosen when created',
 
     // ---------- Footer / support ----------
     footerNote: 'No sign-up · Runs 100% in the browser',

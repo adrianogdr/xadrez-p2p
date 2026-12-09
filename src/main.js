@@ -349,8 +349,12 @@ async function criarSala() {
     return;
   }
 
-  // Lê a cor selecionada do AppLayout (padrão: brancas)
-  const corSelecionada = layout?.colorStyle || 'w';
+  // Lê a cor selecionada do AppLayout (padrão: brancas).
+  // "Sortear" → cara ou coroa define a cor do criador ao criar a sala.
+  let corSelecionada = layout?.colorStyle || 'w';
+  if (corSelecionada === 'random') {
+    corSelecionada = Math.random() < 0.5 ? 'w' : 'b';
+  }
 
   salvarNome(nome);
   const codigo = normalizarCodigo($('room-code-config')?.value || $('room-code')?.value) || gerarCodigo();
