@@ -39,6 +39,10 @@ let fimDeJogoNotificado = false;
 let tipoTabuleiro = 'classico'; // 'classico' | '2.5d' | '3d'
 let versaoTabuleiro = 0;
 let moduloBoard3D = null;
+let sorteioInicioFeito = false; // controla o sorteio de quem começa (1x por partida)
+
+// Posição inicial do xadrez + turno (permite sortear qual cor começa)
+const FEN_INICIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
 // Atalhos de DOM
 const $ = (id) => document.getElementById(id);
@@ -422,6 +426,7 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
 
   modoAtual = 'remoto';
   rotuloModoKey = 'remoteTitle';
+  sorteioInicioFeito = false; // permite sortear de novo em cada partida
 
   layout.setRemoteStatus(souCriador ? t('criandoSala') : t('conectandoSala'));
 
@@ -558,6 +563,24 @@ function ligarMotorJogo() {
     motorJogo.on('onJogoIniciado', () => {
       atualizarStatus(motorJogo.engine.serializar());
       atualizarJogadores();
+    });
+
+    // Sorteio de quem começa: mostra overlay 2s, revela e inicia com a
+    // cor sorteada a mover primeiro.
+    motorJogo.on('onComecaDefinido', (corComeca) => {
+      if (sorteioInicioFeito) return
+      sorteioInicioFeito = true
+      layout.mostrarSorteio()
+      setTimeout(() => {
+        layout.revelarSorteio(corComeca)
+        // Inicia o motor com a cor sorteada a mover primeiro.
+        const fenInicio = FEN_INICIO + ' ' + corComeca + ' KQkq - 0 1'
+        motorJogo?.engine?.carregarFen?.(fenInicio)
+        prepararTabuleiro('w')
+        atualizarStatus(motorJogo?.engine?.serializar?.())
+        atualizarJogadores()
+        setTimeout(() => layout.ocultarSorteio(), 1600)
+      }, 2000)
     });
 
     motorJogo.on('onParticipantes', atualizarJogadores);

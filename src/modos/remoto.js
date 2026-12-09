@@ -56,6 +56,8 @@ export class ModoRemoto {
         this._jogoIniciado = true
         this.callbacks.onJogoIniciado?.()
       }
+      // Sorteio de quem começa (compartilhado pelo dono).
+      if (info.comeca) this.callbacks.onComecaDefinido?.(info.comeca)
     })
 
     this.sala.addEventListener('participantes', (e) => {
@@ -210,4 +212,5 @@ export class ModoRemoto {
   get fen() { return this.engine.fen }
   get ehMinhaVez() { return this.engine.turno === this.minhaCor }
   get jogoIniciado() { return this.sala?.salaInfo?.get()?.iniciado || false }
+  get comeca() { return this.sala?.salaInfo?.get()?.comeca || null }
 }

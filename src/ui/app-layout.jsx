@@ -146,6 +146,15 @@ export class AppLayout {
         ${this.renderShareModal()}
         ${this.renderConfirmModal()}
 
+        <!-- Overlay: sorteio de quem começa (PvP Remoto) -->
+        <div class="sorteio-overlay" id="sorteio-overlay" hidden role="dialog" aria-modal="true" aria-live="assertive">
+          <div class="sorteio-card">
+            <div class="sorteio-dice" id="sorteio-dice">${icon('casino')}</div>
+            <h3 class="sorteio-title" id="sorteio-title" data-i18n="sorteandoInicio">Sorteando quem começa…</h3>
+            <p class="sorteio-result" id="sorteio-result" hidden></p>
+          </div>
+        </div>
+
         <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
         <!-- Chat Flutuante (Mobile) -->
@@ -1106,6 +1115,35 @@ export class AppLayout {
   setGameModeLabel(text) {
     const label = this.container.querySelector('#game-mode-label');
     if (label) label.textContent = text || '';
+  }
+
+  // ---- Overlay de sorteio de quem começa ----
+  mostrarSorteio() {
+    const overlay = this.container.querySelector('#sorteio-overlay');
+    const titulo = this.container.querySelector('#sorteio-title');
+    const resultado = this.container.querySelector('#sorteio-result');
+    const dado = this.container.querySelector('#sorteio-dice');
+    if (titulo) titulo.textContent = t('sorteandoInicio');
+    if (resultado) { resultado.hidden = true; resultado.textContent = ''; }
+    if (dado) dado.classList.add('girando');
+    if (overlay) overlay.hidden = false;
+  }
+
+  revelarSorteio(cor) {
+    const dado = this.container.querySelector('#sorteio-dice');
+    const titulo = this.container.querySelector('#sorteio-title');
+    const resultado = this.container.querySelector('#sorteio-result');
+    if (dado) dado.classList.remove('girando');
+    if (titulo && cor) titulo.textContent = t('quemComeca');
+    if (resultado && cor) {
+      resultado.textContent = cor === 'w' ? t('comecaBrancas') : t('comecaPretas');
+      resultado.hidden = false;
+    }
+  }
+
+  ocultarSorteio() {
+    const overlay = this.container.querySelector('#sorteio-overlay');
+    if (overlay) overlay.hidden = true;
   }
 
   setTutorialText(html) {

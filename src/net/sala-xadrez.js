@@ -140,7 +140,7 @@ export class SalaXadrez extends EventTarget {
   }
 
   _ligarEventos() {
-    // Mudança na info da sala (cores, dono, iniciado)
+    // Mudança na info da sala (cores, dono, iniciado, comeca)
     this.salaInfo.onChange(() => {
       const info = this.salaInfo.get()
       if (info?.cores) {
@@ -155,6 +155,8 @@ export class SalaXadrez extends EventTarget {
         }
       }
       this._emitir('sala-atualizada', { ...info, cor: this.corAtribuida })
+      // Quando os dois estão na sala, o dono sorteia quem começa.
+      this.#tentarSortearInicio()
     }, { replay: true })
 
     // Estado do jogo sincronizado
@@ -163,7 +165,10 @@ export class SalaXadrez extends EventTarget {
     }, { replay: true })
 
     // Participantes - onUserJoin/onUserLeave para usuários (com replay para late join)
-    this.room.onUserJoin(() => this._emitirParticipantes(), { replay: true })
+    this.room.onUserJoin(() => {
+      this._emitirParticipantes()
+      this.#tentarSortearInicio()
+    }, { replay: true })
     this.room.onUserLeave(() => {
       this._emitirParticipantes()
       this._emitir('adversario-saiu')
@@ -179,6 +184,25 @@ export class SalaXadrez extends EventTarget {
 
     // Streams de vídeo não usadas
     this.room.onPeerStream(() => {}, { replay: true })
+  }
+
+  // Dono sorteia qual COR começa quando os dois jogadores estão na sala.
+  // O resultado é gravado em salaInfo (estado compartilhado), então ambos
+  // veem o mesmo sorteio.
+  #tentarSortearInicio() {
+    if (!this.souCriadorInicial || this.saindo || !this.salaInfo || !this.room) return
+    const info = this.salaInfo.get() || {}
+    if (info.comeca) return // já sorteado
+    const total = Object.keys(this.room.getUsers()).length + 1
+    if (total < 2) return
+    const comeca = Math.random() < 0.5 ? 'w' : 'b'
+    const novo = { ...this.salaInfo.get(), comeca, sorteioFeito: true, iniciado: true }
+    this.salaInfo.set(novo)
+      .then(() => {
+        this._emitir('sala-atualizada', { ...novo, cor: this.corAtribuida })
+        this._emitirParticipantes()
+      })
+      .catch(() => { /* ignora falha; tentará de novo no próximo evento */ })
   }
 
   _emitirParticipantes() {

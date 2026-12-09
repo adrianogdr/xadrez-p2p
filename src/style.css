@@ -1730,6 +1730,66 @@ input[type="range"] {
   width: 100%;
 }
 
+/* ---------- Overlay de sorteio de quem começa ---------- */
+.sorteio-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade-in 0.2s ease;
+}
+
+.sorteio-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 2.5rem 2rem;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  max-width: 22rem;
+  width: 100%;
+}
+
+.sorteio-dice {
+  width: 5rem;
+  height: 5rem;
+  margin: 0 auto 1.25rem;
+  border-radius: 1rem;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: grid;
+  place-items: center;
+}
+
+.sorteio-dice .icon { width: 2.5rem; height: 2.5rem; }
+
+.sorteio-dice.girando { animation: girar-dado 0.5s linear infinite; }
+
+@keyframes girar-dado {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.sorteio-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sorteio-result {
+  margin-top: 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--primary);
+  animation: fade-in 0.3s ease;
+}
+
 .promocao-titulo {
   font-family: "Fraunces", Georgia, serif;
   font-size: 1rem;
