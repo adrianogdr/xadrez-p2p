@@ -359,6 +359,10 @@ input, textarea, select { font: inherit; color: inherit; }
   width: 100%;
 }
 
+/* Hamburger só aparece no mobile; oculto no desktop (evita faixa branca
+   vertical — o botão esticaria como filho do .app-shell flex). */
+.mobile-hamburger { display: none; }
+
 /* ---------- Main Content (com sidebar) ---------- */
 .main-content {
   flex: 1;
