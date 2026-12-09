@@ -422,10 +422,7 @@ export class AppLayout {
               <span class="cfg-hint" id="solo-elo-config">Nível 10 · Elo ~1600</span>
             </div>
             <input id="solo-range-config" type="range" min="1" max="20" value="10" aria-label="Nível da IA">
-            <label class="check-row">
-              <input type="checkbox" id="solo-white-config" checked>
-              <span data-i18n="playWhite">Jogar com as peças brancas</span>
-            </label>
+            ${this.renderColorSelector()}
             <button type="button" class="btn btn-primary btn-block" id="btn-start-solo-config" data-i18n="startSolo">Iniciar Partida</button>
           </div>
 
@@ -485,40 +482,47 @@ export class AppLayout {
               <input type="text" id="remote-name-config" class="input" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname">
               <input type="text" id="room-code-config" class="input font-mono" data-i18n-placeholder="codigoSalaPlaceholder" placeholder="Código da sala (opcional)" autocomplete="off" autocapitalize="characters">
             </div>
-            
-            <div class="color-selector">
-              <span class="sidebar-label" data-i18n="colorLabel">Cores</span>
-              <div class="color-options" role="radiogroup" aria-label="${t('colorLabel')}" data-i18n-aria="colorLabel">
-                <button type="button" class="color-opt" data-color="w" role="radio" aria-checked="true">
-                  <span class="color-opt-icon">${icon('chess')}</span>
-                  <span class="color-opt-text">
-                    <span class="color-opt-title" data-i18n="colorWhite">Brancas</span>
-                    <span class="color-opt-desc" data-i18n="colorWhiteDesc">Você fica com as brancas</span>
-                  </span>
-                </button>
-                <button type="button" class="color-opt" data-color="b" role="radio" aria-checked="false">
-                  <span class="color-opt-icon">${icon('chess')}</span>
-                  <span class="color-opt-text">
-                    <span class="color-opt-title" data-i18n="colorBlack">Pretas</span>
-                    <span class="color-opt-desc" data-i18n="colorBlackDesc">Você fica com as pretas</span>
-                  </span>
-                </button>
-                <button type="button" class="color-opt color-opt-random" data-color="random" role="radio" aria-checked="false">
-                  <span class="color-opt-icon">${icon('casino')}</span>
-                  <span class="color-opt-text">
-                    <span class="color-opt-title" data-i18n="colorRandom">Sortear</span>
-                    <span class="color-opt-desc" data-i18n="colorRandomDesc">Cor definida ao criar</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-            
+
+            ${this.renderColorSelector()}
+
             <button type="button" class="btn btn-primary btn-block" id="btn-create-room-config" data-i18n="createRoom">Criar Partida</button>
             <button type="button" class="btn btn-secondary btn-block" id="btn-join-room-config" data-i18n="joinRoom">Entrar em uma Sala</button>
             <p class="cfg-text" id="status-remote-config" role="status" aria-live="polite"></p>
           </div>
         </div>
       </section>
+    `;
+  }
+
+  // Seletor de cor (reutilizável) — Brancas / Pretas / Sortear
+  renderColorSelector() {
+    return `
+      <div class="color-selector">
+        <span class="sidebar-label" data-i18n="colorLabel">Cores</span>
+        <div class="color-options" role="radiogroup" aria-label="${t('colorLabel')}" data-i18n-aria="colorLabel">
+          <button type="button" class="color-opt" data-color="w" role="radio" aria-checked="true">
+            <span class="color-opt-icon">${icon('chess')}</span>
+            <span class="color-opt-text">
+              <span class="color-opt-title" data-i18n="colorWhite">Brancas</span>
+              <span class="color-opt-desc" data-i18n="colorWhiteDesc">Você fica com as brancas</span>
+            </span>
+          </button>
+          <button type="button" class="color-opt" data-color="b" role="radio" aria-checked="false">
+            <span class="color-opt-icon">${icon('chess')}</span>
+            <span class="color-opt-text">
+              <span class="color-opt-title" data-i18n="colorBlack">Pretas</span>
+              <span class="color-opt-desc" data-i18n="colorBlackDesc">Você fica com as pretas</span>
+            </span>
+          </button>
+          <button type="button" class="color-opt color-opt-random" data-color="random" role="radio" aria-checked="false">
+            <span class="color-opt-icon">${icon('casino')}</span>
+            <span class="color-opt-text">
+              <span class="color-opt-title" data-i18n="colorRandom">Sortear</span>
+              <span class="color-opt-desc" data-i18n="colorRandomDesc">Cor definida ao criar</span>
+            </span>
+          </button>
+        </div>
+      </div>
     `;
   }
 

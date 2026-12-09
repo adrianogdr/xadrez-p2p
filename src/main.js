@@ -313,7 +313,10 @@ async function iniciarSolo() {
   encerrarPartidaAtual();
 
   const nivel = Number($('solo-range')?.value || 10);
-  const corHumano = $('solo-white')?.checked ? 'w' : 'b';
+  // Cor escolhida no seletor (padrão brancas; "Sortear" tira na sorte).
+  let corHumano = layout?.colorStyle || 'w';
+  if (corHumano === 'random') corHumano = Math.random() < 0.5 ? 'w' : 'b';
+  if (corHumano !== 'w' && corHumano !== 'b') corHumano = 'w';
 
   modoAtual = 'solo';
   rotuloModoKey = 'soloTitle';
@@ -323,7 +326,8 @@ async function iniciarSolo() {
   configurarPainelLateral();
   layout.setGameModeLabel(t(rotuloModoKey));
   layout.switchView('game');
-  prepararTabuleiro(corHumano);
+  // Tabuleiro em posição fixa (brancas embaixo), igual aos outros modos.
+  prepararTabuleiro('w');
 
   atualizarStatus(motorJogo.engine.serializar());
   atualizarJogadores();
@@ -766,20 +770,13 @@ function atualizarStatus(estado = null) {
 
   layout.setStatus(texto, Boolean(engine.emXeque));
 
-  // Destaque da barra ativa:
-  // - PvP (remoto/local): barras organizadas por cor (embaixo=brancas, em cima=pretas)
-  // - Solo: embaixo = humano, em cima = CPU
+  // Destaque da barra ativa — em TODOS os modos as barras ficam organizadas
+  // por cor (embaixo = brancas, em cima = pretas), então o destaque segue
+  // a cor da vez, não "você vs adversário".
   const emJogo = !engine.fimDeJogo;
-  if (modoAtual === 'solo') {
-    const minhaVez = engine.turno === motorJogo?.corHumano;
-    $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && minhaVez));
-    $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !minhaVez));
-  } else {
-    // Barras por cor: em cima (opp-bar) = pretas, embaixo (my-bar) = brancas
-    const vezBrancas = engine.turno === 'w';
-    $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vezBrancas));
-    $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
-  }
+  const vezBrancas = engine.turno === 'w';
+  $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vezBrancas));
+  $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
 }
 
 function atualizarHistorico() {
@@ -873,12 +870,14 @@ function atualizarJogadores() {
   const rotuloPretas = t('pretas');
 
   if (modoAtual === 'solo' && motorJogo) {
-    const humano = t('voce');
+    // Barras organizadas por cor (tabuleiro fixo):
+    // baixo = brancas, em cima = pretas — igual aos outros modos.
+    const nomeJogador = localStorage.getItem(CHAVE_NOME) || t('voce');
     const ia = `${t('ia')} · ${t('nivelCurto', { nivel: motorJogo.nivelIA })}`;
-    layout.setPlayerNames(
-      motorJogo.corHumano === 'w' ? `${humano} (${rotuloBrancas})` : `${humano} (${rotuloPretas})`,
-      motorJogo.corHumano === 'w' ? `${ia} (${rotuloPretas})` : `${ia} (${rotuloBrancas})`
-    );
+    const ehBrancas = motorJogo.corHumano === 'w';
+    const barraBaixo = ehBrancas ? `${nomeJogador} (${rotuloBrancas})` : `${ia} (${rotuloBrancas})`;
+    const barraCima = ehBrancas ? `${ia} (${rotuloPretas})` : `${nomeJogador} (${rotuloPretas})`;
+    layout.setPlayerNames(barraBaixo, barraCima);
   } else if (modoAtual === 'local') {
     // Permite nomes personalizados via localStorage ou usa padrão
     const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
