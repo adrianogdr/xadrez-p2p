@@ -259,7 +259,20 @@ export class AppLayout {
               <span class="player-timer" id="opp-timer">--:--</span>
             </div>
 
-            <div class="board-container"><div id="board"></div></div>
+            <div class="board-container">
+              <div id="board"></div>
+              <div class="board-zoom" id="board-zoom" hidden>
+                <button type="button" class="zoom-btn" id="zoom-in" aria-label="Aproximar" title="Aproximar" data-i18n-aria="aproximar">
+                  ${icon('add')}
+                </button>
+                <button type="button" class="zoom-btn" id="zoom-out" aria-label="Afastar" title="Afastar" data-i18n-aria="afastar">
+                  ${icon('remove')}
+                </button>
+                <button type="button" class="zoom-btn zoom-reset" id="zoom-reset" aria-label="Resetar zoom" title="Resetar zoom" data-i18n-aria="resetarZoom">
+                  ${icon('center_focus')}
+                </button>
+              </div>
+            </div>
 
             <div class="player-bar is-active" id="my-bar">
               <div class="player-main">

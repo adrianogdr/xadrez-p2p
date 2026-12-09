@@ -78,6 +78,7 @@ async function init() {
   });
 
   promocaoModal = new PromocaoModal(document.body);
+  ligarBotoesZoom();
   criarTabuleiro();
   criarTutorial();
   configurarPix();
@@ -216,6 +217,24 @@ function prepararTabuleiro(orientacao = 'w') {
   tabuleiro.renderizar();
   ultimoFenRenderizado = motorJogo.engine.fen;
   fimDeJogoNotificado = false;
+  // Zoom só faz sentido no tabuleiro 3D.
+  atualizarBotoesZoom();
+}
+
+// Liga os botões de zoom (uma vez) e mostra/oculta conforme o tipo de tabuleiro.
+function ligarBotoesZoom() {
+  const zoomIn = $('zoom-in');
+  const zoomOut = $('zoom-out');
+  const zoomReset = $('zoom-reset');
+  if (zoomIn) zoomIn.addEventListener('click', () => tabuleiro?.aproximar?.());
+  if (zoomOut) zoomOut.addEventListener('click', () => tabuleiro?.afastar?.());
+  if (zoomReset) zoomReset.addEventListener('click', () => tabuleiro?.resetarZoom?.());
+}
+
+function atualizarBotoesZoom() {
+  const zoom = $('board-zoom');
+  if (!zoom) return;
+  zoom.hidden = tipoTabuleiro !== '3d';
 }
 
 function tentarLanceNoTabuleiro(origem, destino, promocao) {

@@ -118,6 +118,13 @@ const ICONES = {
     <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
     <circle cx="8" cy="16" r="1.1" fill="currentColor" stroke="none" />
     <circle cx="16" cy="16" r="1.1" fill="currentColor" stroke="none" />`,
+
+  add: `<path d="M12 5v14M5 12h14" />`,
+  remove: `<path d="M5 12h14" />`,
+  center_focus: `
+    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />`,
 };
 
 export function icon(nome, classe = '') {

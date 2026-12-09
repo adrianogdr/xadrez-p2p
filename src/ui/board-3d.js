@@ -63,6 +63,10 @@ export class Board3D {
     this.xequeMate = false
     this.empate = false
     this.somHabilitado = true
+    // Zoom da câmera: 1 = enquadramento automático; <1 aproxima, >1 afasta.
+    this.zoom = 1
+    this.zoomMin = 0.55
+    this.zoomMax = 2.6
     this.casaSelecionada = null
     this.lancesLegais = []
 
@@ -555,12 +559,34 @@ export class Board3D {
     // conservador, para não cortar as peças).
     const distV = raio / Math.sin(meioV)
     const distH = raio / Math.sin(meioH)
-    const dist = Math.max(distV, distH)
+    // Zoom do usuário multiplica a distância de enquadramento.
+    const dist = Math.max(distV, distH) * this.zoom
     this.camera.position
       .copy(this.alvoCamera)
       .add(this.dirCamera.clone().multiplyScalar(dist))
     this.camera.lookAt(this.alvoCamera)
     this.camera.updateProjectionMatrix()
+  }
+
+  // Aproximar a câmera (diminui a distância).
+  aproximar(passo = 0.9) {
+    this.zoom = Math.max(this.zoomMin, this.zoom * passo)
+    this.#enquadrarTabuleiro()
+    this.#desenhar()
+  }
+
+  // Afastar a câmera (aumenta a distância).
+  afastar(passo = 1 / 0.9) {
+    this.zoom = Math.min(this.zoomMax, this.zoom * passo)
+    this.#enquadrarTabuleiro()
+    this.#desenhar()
+  }
+
+  // Voltar ao enquadramento automático.
+  resetarZoom() {
+    this.zoom = 1
+    this.#enquadrarTabuleiro()
+    this.#desenhar()
   }
 
   #ndcDoEvento(e) {

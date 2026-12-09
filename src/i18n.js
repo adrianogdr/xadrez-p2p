@@ -20,6 +20,9 @@ export const translations = {
     info: 'Informação',
     focusMode: 'Focar na partida',
     exitFocusMode: 'Sair do foco',
+    aproximar: 'Aproximar',
+    afastar: 'Afastar',
+    resetarZoom: 'Enquadrar tabuleiro',
     chat: 'Chat',
 
     // ---------- Header / seletores ----------
@@ -269,6 +272,9 @@ export const translations = {
     info: 'Info',
     focusMode: 'Focus on match',
     exitFocusMode: 'Exit focus',
+    aproximar: 'Zoom in',
+    afastar: 'Zoom out',
+    resetarZoom: 'Fit board',
     chat: 'Chat',
 
     // ---------- Header / selectors ----------
