@@ -11,6 +11,7 @@ import { ModoRemoto } from './modos/remoto.js';
 import {
   CHAVE_NOME,
   CHAVE_TABULEIRO,
+  CHAVE_NIVEL_IA,
   normalizarCodigo,
   gerarCodigo,
   extrairCodigo,
@@ -79,10 +80,13 @@ async function init() {
 
   promocaoModal = new PromocaoModal(document.body);
   ligarBotoesZoom();
+  const btnRestart = $('btn-restart');
+  if (btnRestart) btnRestart.addEventListener('click', reiniciarPartida);
   criarTabuleiro();
   criarTutorial();
   configurarPix();
   restaurarNome();
+  restaurarNivelSolo();
   tratarParametrosUrl();
   atualizarEloHint();
 
@@ -217,6 +221,8 @@ function prepararTabuleiro(orientacao = 'w') {
   tabuleiro.renderizar();
   ultimoFenRenderizado = motorJogo.engine.fen;
   fimDeJogoNotificado = false;
+  const btnRestart = $('btn-restart');
+  if (btnRestart) btnRestart.hidden = true;
   // Zoom só faz sentido no tabuleiro 3D.
   atualizarBotoesZoom();
 }
@@ -717,6 +723,16 @@ function exibirFimDeJogo(info) {
   layout.toast(mensagem, tipo);
   layout.setStatus(t('fimDeJogo'));
   sons.tocar('gameEnd');
+  // Oferece jogar novamente (solo/local). No remoto usa o fluxo de revanche.
+  const btnRestart = $('btn-restart');
+  if (btnRestart) btnRestart.hidden = modoAtual === 'remoto';
+}
+
+// Reinicia a partida atual (solo/local) ou pede revanche (remoto).
+function reiniciarPartida() {
+  if (modoAtual === 'solo') iniciarSolo();
+  else if (modoAtual === 'local') iniciarLocal();
+  else if (modoAtual === 'remoto') motorJogo?.pedirRematch?.();
 }
 
 // Os módulos de jogo retornam "Você", "IA", "Adversário", "Brancas", "Pretas"
@@ -1083,6 +1099,19 @@ function limparMotores() {
 // ============================================================
 // Nome salvo / URL
 // ============================================================
+// Restaura o nível da IA do Solo salvo no navegador e passa a salvar quando muda.
+function restaurarNivelSolo() {
+  const salvo = parseInt(localStorage.getItem(CHAVE_NIVEL_IA) || '', 10)
+  const slider = $('solo-range-config')
+  const nivel = Number.isFinite(salvo) && salvo >= 1 && salvo <= 20 ? salvo : 10
+  if (slider) slider.value = nivel
+  if (slider) slider.addEventListener('input', () => {
+    try { localStorage.setItem(CHAVE_NIVEL_IA, String(slider.value)) } catch { /* ignora */ }
+    layout?.atualizarEloHintConfig?.()
+  })
+  layout?.atualizarEloHintConfig?.()
+}
+
 function restaurarNome() {
   const nome = localStorage.getItem(CHAVE_NOME);
   if (!nome) return;

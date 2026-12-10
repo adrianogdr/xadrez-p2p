@@ -1187,6 +1187,13 @@ input[type="range"] {
   border-color: var(--error);
 }
 
+.turn-banner-text { display: block; }
+
+/* Botão "Jogar novamente" no destaque de fim de jogo */
+.btn-restart {
+  margin-top: 0.5rem;
+}
+
 .turn-banner:empty { display: none; }
 
 .player-main { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }

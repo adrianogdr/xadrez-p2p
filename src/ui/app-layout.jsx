@@ -18,7 +18,10 @@ export class AppLayout {
     this.boardStyle = ['classico', '2.5d', '3d'].includes(callbacks.boardStyle)
       ? callbacks.boardStyle
       : 'classico';
-    this.colorStyle = 'w';
+    // Cor escolhida no seletor (brancas/pretas/sortear), salva no navegador.
+    this.colorStyle = ['w', 'b', 'random'].includes(localStorage.getItem('xadrez-p2p:cor'))
+      ? localStorage.getItem('xadrez-p2p:cor')
+      : 'w';
     this.modalResolve = null;
     this.modalReject = null;
     this.pixPayload = '';
@@ -277,7 +280,8 @@ export class AppLayout {
             </div>
 
             <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
-              <span id="turn-text"></span>
+              <div class="turn-banner-text"><span id="turn-text"></span></div>
+              <button type="button" class="btn btn-primary btn-restart" id="btn-restart" data-i18n="jogarNovamente" hidden>Jogar novamente</button>
             </div>
 
             <div class="player-bar is-active" id="my-bar">
@@ -1278,6 +1282,7 @@ export class AppLayout {
   setColorStyle(color) {
     if (!['w', 'b', 'random'].includes(color)) return;
     this.colorStyle = color;
+    try { localStorage.setItem('xadrez-p2p:cor', color) } catch { /* ignora */ }
     this.updateColorStyleUI();
   }
 

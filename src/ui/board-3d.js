@@ -64,9 +64,11 @@ export class Board3D {
     this.empate = false
     this.somHabilitado = true
     // Zoom da câmera: 1 = enquadramento automático; <1 aproxima, >1 afasta.
-    this.zoom = 1
+    // Fica salvo no navegador para não reconfigurar a cada abertura.
+    this.chaveZoom = 'xadrez-p2p:zoom-3d'
     this.zoomMin = 0.55
     this.zoomMax = 2.6
+    this.zoom = this.#lerZoomSalvo()
     this.casaSelecionada = null
     this.lancesLegais = []
 
@@ -571,6 +573,7 @@ export class Board3D {
   // Aproximar a câmera (diminui a distância).
   aproximar(passo = 0.9) {
     this.zoom = Math.max(this.zoomMin, this.zoom * passo)
+    this.#salvarZoom()
     this.#enquadrarTabuleiro()
     this.#desenhar()
   }
@@ -578,6 +581,7 @@ export class Board3D {
   // Afastar a câmera (aumenta a distância).
   afastar(passo = 1 / 0.9) {
     this.zoom = Math.min(this.zoomMax, this.zoom * passo)
+    this.#salvarZoom()
     this.#enquadrarTabuleiro()
     this.#desenhar()
   }
@@ -585,8 +589,26 @@ export class Board3D {
   // Voltar ao enquadramento automático.
   resetarZoom() {
     this.zoom = 1
+    this.#salvarZoom()
     this.#enquadrarTabuleiro()
     this.#desenhar()
+  }
+
+  // Lê o zoom salvo no navegador (fallback: 1).
+  #lerZoomSalvo() {
+    try {
+      const salvo = parseFloat(localStorage.getItem('xadrez-p2p:zoom-3d'))
+      return Number.isFinite(salvo) ? salvo : 1
+    } catch {
+      return 1
+    }
+  }
+
+  // Grava o zoom atual no navegador.
+  #salvarZoom() {
+    try {
+      localStorage.setItem('xadrez-p2p:zoom-3d', String(this.zoom))
+    } catch { /* ignora */ }
   }
 
   #ndcDoEvento(e) {
