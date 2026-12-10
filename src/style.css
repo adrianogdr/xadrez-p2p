@@ -359,6 +359,13 @@ input, textarea, select { font: inherit; color: inherit; }
   width: 100%;
 }
 
+/* Com o menu oculto, centraliza o conjunto (tabuleiro + painéis) no meio
+   da tela em vez de deixar tudo à esquerda. */
+.app-shell.sidebar-hidden .view#view-game.is-active .game-layout {
+  max-width: 90rem;
+  margin: 0 auto;
+}
+
 /* Hamburger só aparece no mobile; oculto no desktop (evita faixa branca
    vertical — o botão esticaria como filho do .app-shell flex). */
 .mobile-hamburger { display: none; }
