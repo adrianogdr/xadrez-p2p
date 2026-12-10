@@ -1011,10 +1011,17 @@ input[type="range"] {
 /* Partida em viewport desktop - ocupa viewport sem scroll */
 @media (min-width: 1366px) {
   .view#view-game.is-active {
+    /* dvh = altura real da viewport (evita os pixels extras do 100vh quando
+       há barra de tarefas/barras do navegador, que geravam rolagem). */
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
   }
+
+  /* Na partida (desktop), não há rolagem de página: tudo cabe na tela e os
+     painéis rolam por conta própria. */
+  body:has(#view-game.is-active) { overflow: hidden; }
 
   /* main-content é o PAI da view; usa :has() para remover o padding
      quando a partida está ativa (evita 100vh + 96px de altura extra). */
