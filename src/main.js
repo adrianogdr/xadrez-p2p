@@ -41,6 +41,8 @@ let tipoTabuleiro = 'classico'; // 'classico' | '2.5d' | '3d'
 let versaoTabuleiro = 0;
 let moduloBoard3D = null;
 let sorteioInicioFeito = false; // controla o sorteio de quem começa (1x por partida)
+let ultimoToastTurno = null; // turno do último aviso passageiro no tabuleiro
+let timerToastTurno = null; // timer do aviso passageiro
 
 // Posição inicial do xadrez + turno (permite sortear qual cor começa)
 const FEN_INICIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
@@ -221,6 +223,10 @@ function prepararTabuleiro(orientacao = 'w') {
   tabuleiro.renderizar();
   ultimoFenRenderizado = motorJogo.engine.fen;
   fimDeJogoNotificado = false;
+  ultimoToastTurno = null; // permite o aviso de quem começa na nova partida
+  clearTimeout(timerToastTurno);
+  const toast = $('turn-toast');
+  toast?.classList.remove('is-visible');
   const btnRestart = $('btn-restart');
   if (btnRestart) btnRestart.hidden = true;
   // Zoom só faz sentido no tabuleiro 3D.
@@ -780,10 +786,10 @@ function atualizarStatus(estado = null) {
     texto = engine.turno === 'w' ? t('vezBrancas') : t('vezPretas');
   }
 
-  if (engine.fimDeJogo) texto = t('fimDeJogo');
-  else if (engine.emXeque) texto += ` · ${t('xeque')}`;
-
-  layout.setStatus(texto, Boolean(engine.emXeque));
+  // Texto-base do turno (sem o sufixo de xeque) — usado no aviso passageiro.
+  const textoBase = engine.fimDeJogo ? t('fimDeJogo') : texto;
+  const emXeque = Boolean(engine.emXeque);
+  layout.setStatus(emXeque ? `${textoBase} · ${t('xeque')}` : textoBase, emXeque);
 
   // Destaque da barra ativa — em TODOS os modos as barras ficam organizadas
   // por cor (embaixo = brancas, em cima = pretas), então o destaque segue
@@ -794,6 +800,31 @@ function atualizarStatus(estado = null) {
   $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
   // (Re)aplica as cores de cada jogador e colore o destaque do turno.
   aplicarCoresTurno();
+
+  // Aviso passageiro no centro do tabuleiro a cada troca de vez.
+  if (engine.fimDeJogo) {
+    ultimoToastTurno = null
+  } else if (textoBase && engine.turno !== ultimoToastTurno) {
+    ultimoToastTurno = engine.turno
+    mostrarAvisoTurno(textoBase)
+  }
+}
+
+// Mostra por ~1s, sobreposto ao tabuleiro, de quem é a vez.
+function mostrarAvisoTurno(texto) {
+  const toast = $('turn-toast');
+  const el = $('turn-toast-text');
+  if (!toast || !el) return;
+  el.textContent = texto;
+  // Usa a cor do jogador da vez (mesma do destaque).
+  const classes = ['turn-voce', 'turn-ia', 'turn-adv', 'turn-p2'];
+  classes.forEach((c) => toast.classList.remove(c));
+  const banner = $('turn-banner');
+  const classe = classes.find((c) => banner?.classList.contains(c));
+  if (classe) toast.classList.add(classe);
+  toast.classList.add('is-visible');
+  clearTimeout(timerToastTurno);
+  timerToastTurno = setTimeout(() => toast.classList.remove('is-visible'), 1100);
 }
 
 function atualizarHistorico() {

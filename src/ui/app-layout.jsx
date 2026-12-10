@@ -278,6 +278,10 @@ export class AppLayout {
 
             <div class="board-container">
               <div id="board"></div>
+              <!-- Aviso passageiro de quem é a vez (aparece ~1s sobre o tabuleiro) -->
+              <div class="turn-toast" id="turn-toast" aria-hidden="true">
+                <span class="turn-toast-pill" id="turn-toast-text"></span>
+              </div>
             </div>
 
             <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
