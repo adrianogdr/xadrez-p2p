@@ -191,7 +191,7 @@ export class AppLayout {
 
       <!-- Botão para reabrir o menu quando oculto (desktop) -->
       <button type="button" class="sidebar-open-btn" id="sidebar-open" aria-label="Mostrar menu" title="Mostrar menu" aria-expanded="false" aria-controls="sidebar" hidden>
-        ${icon('chevron_right')}
+        ${icon('menu')}
       </button>
       </div>
     `;
@@ -301,10 +301,15 @@ export class AppLayout {
           </div>
 
           <aside class="game-sidebar">
-            <div class="panel">
+            <div class="panel" data-collapsible>
               <div class="panel-head">
                 <span class="panel-title" data-i18n="historyTitle">Lances</span>
-                <span class="panel-meta" id="latency">P2P · 0 ms</span>
+                <span class="panel-head-right">
+                  <span class="panel-meta" id="latency">P2P · 0 ms</span>
+                  <button type="button" class="panel-toggle" aria-expanded="true" aria-label="Minimizar/expandir" data-i18n-aria="minimizar">
+                    ${icon('expand_less')}
+                  </button>
+                </span>
               </div>
               <div class="moves-list" id="history-list"><span class="move-empty">—</span></div>
               <div class="btn-row">
@@ -313,9 +318,14 @@ export class AppLayout {
               </div>
             </div>
 
-            <div class="panel" id="chat-panel">
+            <div class="panel" id="chat-panel" data-collapsible>
               <div class="panel-head">
                 <span class="panel-title" data-i18n="chatTitle">Chat</span>
+                <span class="panel-head-right">
+                  <button type="button" class="panel-toggle" aria-expanded="true" aria-label="Minimizar/expandir" data-i18n-aria="minimizar">
+                    ${icon('expand_less')}
+                  </button>
+                </span>
               </div>
               <div class="chat-list" id="chat-msgs"></div>
               <form class="chat-form" id="chat-form" autocomplete="off">
@@ -709,6 +719,13 @@ export class AppLayout {
       const colorBtn = target.closest('[data-color]');
       if (colorBtn) {
         this.setColorStyle(colorBtn.dataset.color);
+        return;
+      }
+
+      const panelToggle = target.closest('.panel-toggle');
+      if (panelToggle) {
+        const painel = panelToggle.closest('[data-collapsible]');
+        this.togglePainel(painel);
         return;
       }
 
@@ -1213,6 +1230,20 @@ export class AppLayout {
     const op = this.container.querySelector('#opp-name');
     if (me) me.textContent = myName;
     if (op) op.textContent = opponentName;
+  }
+
+  // Minimiza/expande um painel (Lances, Chat) para aproveitar espaço.
+  togglePainel(painel, forcar) {
+    if (!painel) return;
+    const recolher = forcar === undefined
+      ? !painel.classList.contains('is-collapsed')
+      : Boolean(forcar);
+    painel.classList.toggle('is-collapsed', recolher);
+    const btn = painel.querySelector('.panel-toggle');
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(!recolher));
+      btn.innerHTML = recolher ? icon('expand_more') : icon('expand_less');
+    }
   }
 
   setBoardStyle(style) {
