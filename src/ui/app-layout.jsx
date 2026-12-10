@@ -59,6 +59,13 @@ export class AppLayout {
 
             <nav class="sidebar-nav" role="navigation" aria-label="Configurações">
               <div class="sidebar-section">
+                <button type="button" class="sidebar-btn sidebar-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
+                  ${icon('school')}
+                  <span data-i18n="tutorial">Tutorial</span>
+                </button>
+              </div>
+
+              <div class="sidebar-section">
                 <span class="sidebar-label" data-i18n="languageLabel">Idioma</span>
                 <div class="sidebar-btn-stack" role="group" aria-label="Idioma">
                   <button type="button" class="sidebar-btn lang-btn" data-set-lang="pt" aria-pressed="false">
@@ -114,11 +121,18 @@ export class AppLayout {
                 </div>
               </div>
 
-              <div class="sidebar-section">
-                <button type="button" class="sidebar-btn sidebar-tutorial" data-action="tutorial" data-i18n-aria="tutorial">
-                  ${icon('school')}
-                  <span data-i18n="tutorial">Tutorial</span>
-                </button>
+              <div class="sidebar-section" id="zoom-section" hidden>
+                <span class="sidebar-label" data-i18n="zoomLabel">Zoom</span>
+                <div class="sidebar-btn-stack sidebar-zoom-stack" role="group" aria-label="${t('zoomLabel')}">
+                  <button type="button" class="sidebar-btn zoom-menu-btn" id="zoom-menu-in" aria-label="Aproximar" title="Aproximar" data-i18n-aria="aproximar">
+                    ${icon('add')}
+                    <span data-i18n="aproximar">Aproximar</span>
+                  </button>
+                  <button type="button" class="sidebar-btn zoom-menu-btn" id="zoom-menu-out" aria-label="Afastar" title="Afastar" data-i18n-aria="afastar">
+                    ${icon('remove')}
+                    <span data-i18n="afastar">Afastar</span>
+                  </button>
+                </div>
               </div>
             </nav>
 
@@ -261,17 +275,6 @@ export class AppLayout {
 
             <div class="board-container">
               <div id="board"></div>
-              <div class="board-zoom" id="board-zoom" hidden>
-                <button type="button" class="zoom-btn" id="zoom-in" aria-label="Aproximar" title="Aproximar" data-i18n-aria="aproximar">
-                  ${icon('add')}
-                </button>
-                <button type="button" class="zoom-btn" id="zoom-out" aria-label="Afastar" title="Afastar" data-i18n-aria="afastar">
-                  ${icon('remove')}
-                </button>
-                <button type="button" class="zoom-btn zoom-reset" id="zoom-reset" aria-label="Resetar zoom" title="Resetar zoom" data-i18n-aria="resetarZoom">
-                  ${icon('center_focus')}
-                </button>
-              </div>
             </div>
 
             <div class="player-bar is-active" id="my-bar">

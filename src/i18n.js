@@ -23,6 +23,7 @@ export const translations = {
     aproximar: 'Aproximar',
     afastar: 'Afastar',
     resetarZoom: 'Enquadrar tabuleiro',
+    zoomLabel: 'Zoom do tabuleiro',
     chat: 'Chat',
 
     // ---------- Header / seletores ----------
@@ -275,6 +276,7 @@ export const translations = {
     aproximar: 'Zoom in',
     afastar: 'Zoom out',
     resetarZoom: 'Fit board',
+    zoomLabel: 'Board zoom',
     chat: 'Chat',
 
     // ---------- Header / selectors ----------

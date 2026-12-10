@@ -221,20 +221,19 @@ function prepararTabuleiro(orientacao = 'w') {
   atualizarBotoesZoom();
 }
 
-// Liga os botões de zoom (uma vez) e mostra/oculta conforme o tipo de tabuleiro.
+// Liga os botões de zoom do menu (uma vez) e mostra/oculta a seção conforme
+// o tipo de tabuleiro (só faz sentido no 3D).
 function ligarBotoesZoom() {
-  const zoomIn = $('zoom-in');
-  const zoomOut = $('zoom-out');
-  const zoomReset = $('zoom-reset');
+  const zoomIn = $('zoom-menu-in');
+  const zoomOut = $('zoom-menu-out');
   if (zoomIn) zoomIn.addEventListener('click', () => tabuleiro?.aproximar?.());
   if (zoomOut) zoomOut.addEventListener('click', () => tabuleiro?.afastar?.());
-  if (zoomReset) zoomReset.addEventListener('click', () => tabuleiro?.resetarZoom?.());
 }
 
 function atualizarBotoesZoom() {
-  const zoom = $('board-zoom');
-  if (!zoom) return;
-  zoom.hidden = tipoTabuleiro !== '3d';
+  const secao = $('zoom-section');
+  if (!secao) return;
+  secao.hidden = tipoTabuleiro !== '3d';
 }
 
 function tentarLanceNoTabuleiro(origem, destino, promocao) {
