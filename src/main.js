@@ -229,6 +229,7 @@ function prepararTabuleiro(orientacao = 'w') {
   toast?.classList.remove('is-visible');
   const btnRestart = $('btn-restart');
   if (btnRestart) btnRestart.hidden = true;
+  $('turn-banner')?.classList.remove('is-fim'); // card de fim volta a ficar oculto
   // Zoom só faz sentido no tabuleiro 3D.
   atualizarBotoesZoom();
 }
@@ -727,6 +728,8 @@ function exibirFimDeJogo(info) {
     : (modoAtual === 'local' || ganhou ? 'success' : 'error');
 
   layout.toast(mensagem, tipo);
+  // Mostra o card de fim de jogo (com o botão "Jogar novamente") e o texto.
+  $('turn-banner')?.classList.add('is-fim');
   layout.setStatus(t('fimDeJogo'));
   sons.tocar('gameEnd');
   // Oferece jogar novamente (solo/local). No remoto usa o fluxo de revanche.
@@ -787,14 +790,20 @@ function atualizarStatus(estado = null) {
   }
 
   // Texto-base do turno (sem o sufixo de xeque) — usado no aviso passageiro.
-  const textoBase = engine.fimDeJogo ? t('fimDeJogo') : texto;
-  const emXeque = Boolean(engine.emXeque);
-  layout.setStatus(emXeque ? `${textoBase} · ${t('xeque')}` : textoBase, emXeque);
+  const fim = Boolean(engine.fimDeJogo);
+  const textoBase = fim ? t('fimDeJogo') : texto;
+
+  // O card fixo abaixo do tabuleiro só aparece no FIM de jogo (com o botão
+  // "Jogar novamente"). Durante a partida, a vez é indicada apenas pelo aviso
+  // passageiro no centro do tabuleiro e pelo destaque colorido das barras.
+  $('turn-banner')?.classList.toggle('is-fim', fim);
+  if (fim) layout.setStatus(t('fimDeJogo'));
+  else layout.setStatus('');
 
   // Destaque da barra ativa — em TODOS os modos as barras ficam organizadas
   // por cor (embaixo = brancas, em cima = pretas), então o destaque segue
   // a cor da vez, não "você vs adversário".
-  const emJogo = !engine.fimDeJogo;
+  const emJogo = !fim;
   const vezBrancas = engine.turno === 'w';
   $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vezBrancas));
   $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
@@ -802,7 +811,7 @@ function atualizarStatus(estado = null) {
   aplicarCoresTurno();
 
   // Aviso passageiro no centro do tabuleiro a cada troca de vez.
-  if (engine.fimDeJogo) {
+  if (fim) {
     ultimoToastTurno = null
   } else if (textoBase && engine.turno !== ultimoToastTurno) {
     ultimoToastTurno = engine.turno
