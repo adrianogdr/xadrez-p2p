@@ -32,6 +32,7 @@ export class AppLayout {
     this.syncSelectors();
     this.applyI18n();
     this.restaurarSidebar();
+    this.restaurarPaineis();
 
     i18n.subscribe(() => {
       this.applyI18n();
@@ -305,7 +306,7 @@ export class AppLayout {
           </div>
 
           <aside class="game-sidebar">
-            <div class="panel" data-collapsible>
+            <div class="panel" data-collapsible="lances">
               <div class="panel-head">
                 <span class="panel-title" data-i18n="historyTitle">Lances</span>
                 <span class="panel-head-right">
@@ -322,7 +323,7 @@ export class AppLayout {
               </div>
             </div>
 
-            <div class="panel" id="chat-panel" data-collapsible>
+            <div class="panel" id="chat-panel" data-collapsible="chat">
               <div class="panel-head">
                 <span class="panel-title" data-i18n="chatTitle">Chat</span>
                 <span class="panel-head-right">
@@ -1248,6 +1249,22 @@ export class AppLayout {
       btn.setAttribute('aria-expanded', String(!recolher));
       btn.innerHTML = recolher ? icon('expand_more') : icon('expand_less');
     }
+    // Salva o estado no navegador para reabrir como estava.
+    const chave = painel.dataset?.collapsible;
+    if (chave) {
+      try { localStorage.setItem('xadrez-p2p:painel-' + chave, recolher ? '1' : '0') } catch { /* ignora */ }
+    }
+  }
+
+  // Restaura o estado (recolhido/expandido) dos painéis salvo no navegador.
+  restaurarPaineis() {
+    this.container.querySelectorAll('[data-collapsible]').forEach((painel) => {
+      const chave = painel.dataset?.collapsible;
+      if (!chave) return;
+      let salvo = null;
+      try { salvo = localStorage.getItem('xadrez-p2p:painel-' + chave) } catch { /* ignora */ }
+      if (salvo === '1') this.togglePainel(painel, true);
+    });
   }
 
   setBoardStyle(style) {
