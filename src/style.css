@@ -125,6 +125,7 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -364,6 +365,13 @@ input, textarea, select { font: inherit; color: inherit; }
 .app-shell.sidebar-hidden .view#view-game.is-active .game-layout {
   max-width: 90rem;
   margin: 0 auto;
+}
+
+/* Com o menu oculto, o hambúrguer flutuante (topo esquerda) divide espaço
+   com o botão "Voltar" — dá recuo para não ficarem colados. */
+.app-shell.sidebar-hidden .view.is-active > .view-bar,
+.app-shell.sidebar-hidden .view.is-active > .tutorial-layout > .view-bar {
+  padding-left: 3.5rem;
 }
 
 /* Hamburger só aparece no mobile; oculto no desktop (evita faixa branca
