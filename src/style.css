@@ -1138,12 +1138,51 @@ input[type="range"] {
   border-radius: 0.625rem;
 }
 
-/* Barra do jogador que é a vez: fundo destacado + borda na cor primária */
-.player-bar.is-active {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-  box-shadow: 0 0 0 1px var(--primary);
+/* Cores de destaque do turno, por jogador/modo */
+:root,
+[data-theme="claro"],
+[data-theme="marrom"],
+[data-theme="escuro"] {
+  --turn-voce: #16A34A;  /* 1º jogador / você / local P1 — verde */
+  --turn-ia: #2563EB;    /* IA (solo) — azul */
+  --turn-adv: #DC2626;   /* adversário (remoto) — vermelho */
+  --turn-p2: #CA8A04;    /* 2º jogador (local) — amarelo/dourado */
 }
+
+.turn-voce { --turn-color: var(--turn-voce); }
+.turn-ia { --turn-color: var(--turn-ia); }
+.turn-adv { --turn-color: var(--turn-adv); }
+.turn-p2 { --turn-color: var(--turn-p2); }
+
+/* Barra do jogador que é a vez: fundo + borda na cor do jogador */
+.player-bar.is-active {
+  border-color: var(--turn-color, var(--primary));
+  background: color-mix(in srgb, var(--turn-color, var(--primary)) 16%, var(--surface));
+  box-shadow: 0 0 0 1px var(--turn-color, var(--primary));
+}
+
+/* Destaque grande do turno (substitui o pill do topo) */
+.turn-banner {
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--turn-color, var(--primary));
+  padding: 0.375rem 0.75rem;
+  margin: 0.25rem 0;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--turn-color, var(--primary)) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--turn-color, var(--primary)) 35%, transparent);
+}
+
+.turn-banner.is-check {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 14%, var(--surface));
+  border-color: var(--error);
+}
+
+.turn-banner:empty { display: none; }
 
 .player-main { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
 

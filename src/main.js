@@ -776,6 +776,8 @@ function atualizarStatus(estado = null) {
   const vezBrancas = engine.turno === 'w';
   $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vezBrancas));
   $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
+  // (Re)aplica as cores de cada jogador e colore o destaque do turno.
+  aplicarCoresTurno();
 }
 
 function atualizarHistorico() {
@@ -898,6 +900,44 @@ function atualizarJogadores() {
       : `${nomeAdversario} (${rotuloPretas})`;
     layout.setPlayerNames(barraBaixo, barraCima);
   }
+  aplicarCoresTurno();
+}
+
+// Aplica a cor de destaque de cada jogador nas barras, conforme o modo:
+//   • solo:    você = verde, IA = azul
+//   • remoto:  você = verde, adversário = vermelho
+//   • local:   1º jogador = verde, 2º jogador = amarelo
+// As barras ficam organizadas por cor (embaixo = brancas, em cima = pretas),
+// então a cor de cada jogador é associada à sua posição no tabuleiro fixo.
+function aplicarCoresTurno() {
+  const my = $('my-bar');
+  const opp = $('opp-bar');
+  const banner = $('turn-banner');
+  const classes = ['turn-voce', 'turn-ia', 'turn-adv', 'turn-p2'];
+  const limpar = (el) => el && classes.forEach((c) => el.classList.remove(c));
+  limpar(my);
+  limpar(opp);
+  limpar(banner);
+  if (!motorJogo) return;
+
+  if (modoAtual === 'solo') {
+    // my-bar (embaixo) = brancas; opp-bar (em cima) = pretas
+    const humanoBrancas = motorJogo.corHumano === 'w';
+    my?.classList.add(humanoBrancas ? 'turn-voce' : 'turn-ia');
+    opp?.classList.add(humanoBrancas ? 'turn-ia' : 'turn-voce');
+  } else if (modoAtual === 'remoto') {
+    const euBrancas = (motorJogo.minhaCor || 'w') === 'w';
+    my?.classList.add(euBrancas ? 'turn-voce' : 'turn-adv');
+    opp?.classList.add(euBrancas ? 'turn-adv' : 'turn-voce');
+  } else if (modoAtual === 'local') {
+    my?.classList.add('turn-voce'); // 1º jogador (brancas) — verde
+    opp?.classList.add('turn-p2'); // 2º jogador (pretas) — amarelo
+  }
+
+  // Cor do banner segue a barra do jogador que é a vez (a que está ativa).
+  const barraAtiva = [my, opp].find((el) => el?.classList.contains('is-active'));
+  const classeAtiva = barraAtiva && classes.find((c) => barraAtiva.classList.contains(c));
+  if (classeAtiva) banner?.classList.add(classeAtiva);
 }
 
 function configurarPainelLateral() {

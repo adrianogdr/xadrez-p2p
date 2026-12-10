@@ -256,7 +256,6 @@ export class AppLayout {
             <span data-i18n="back">Voltar</span>
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
-          <span class="status-pill" id="status-text" role="status" aria-live="polite"></span>
           <div class="view-bar-actions"></div>
         </div>
 
@@ -275,6 +274,10 @@ export class AppLayout {
 
             <div class="board-container">
               <div id="board"></div>
+            </div>
+
+            <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
+              <span id="turn-text"></span>
             </div>
 
             <div class="player-bar is-active" id="my-bar">
@@ -1126,10 +1129,11 @@ export class AppLayout {
   }
 
   setStatus(text, isCheck = false) {
-    const status = this.container.querySelector('#status-text');
-    if (!status) return;
-    status.textContent = text || '';
-    status.classList.toggle('is-check', Boolean(isCheck));
+    const el = this.container.querySelector('#turn-text');
+    const banner = this.container.querySelector('#turn-banner');
+    if (!el) return;
+    el.textContent = text || '';
+    banner?.classList.toggle('is-check', Boolean(isCheck));
   }
 
   setGameModeLabel(text) {
