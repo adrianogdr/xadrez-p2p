@@ -57,6 +57,7 @@ export class BoardRenderer {
 
     // Callbacks
     this.onLance = opcoes.onLance || (() => {})
+    this.onBloqueado = opcoes.onBloqueado || (() => {})
     this.onPromocao = opcoes.onPromocao || (() => {})
 
     this.#criarSVG()
@@ -262,7 +263,10 @@ export class BoardRenderer {
   }
 
   #tratarClick(casa) {
-    if (this.engine.fimDeJogo) return
+    if (this.engine.fimDeJogo) {
+      this.onBloqueado('fimDeJogo')
+      return
+    }
 
     const peca = this.engine.pecaEm(casa)
 
@@ -340,7 +344,10 @@ export class BoardRenderer {
   }
 
   #iniciarArrastar(e) {
-    if (this.engine.fimDeJogo) return
+    if (this.engine.fimDeJogo) {
+      this.onBloqueado('fimDeJogo')
+      return
+    }
     if (e.type === 'mousedown' && e.button !== 0) return
 
     const rect = e.target.closest('.casa')

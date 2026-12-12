@@ -283,6 +283,20 @@ function criarTabuleiro() {
     estilo: tipoTabuleiro,
     orientacao,
     onLance: (origem, destino, promocao) => tentarLanceNoTabuleiro(origem, destino, promocao),
+    onBloqueado: (motivo) => {
+      if (motivo !== 'fimDeJogo') return;
+      registrarLog('bloqueio', `Jogada bloqueada no tabuleiro: partida encerrada (${motivoFimDeJogo()}).`);
+      // Rede de segurança: se o estado já é de fim mas o card não apareceu,
+      // mostra o card com o motivo (ex.: empate por material insuficiente).
+      if (!fimDeJogoNotificado && motorJogo?.engine?.fimDeJogo) {
+        const engine = motorJogo.engine;
+        const tipo = engine.xequeMate ? 'xeque-mate' : (engine.afogamento ? 'afogamento' : 'empate');
+        const vencedor = tipo === 'xeque-mate'
+          ? (engine.turno === 'w' ? t('pretas') : t('brancas'))
+          : t('empate');
+        exibirFimDeJogo({ tipo, vencedor, resultado: engine.resultado });
+      }
+    },
     onPromocao: (origem, destino, cor, callback) => {
       promocaoModal?.mostrar(origem, destino, cor, callback);
     }

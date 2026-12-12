@@ -73,6 +73,7 @@ export class Board3D {
     this.lancesLegais = []
 
     this.onLance = opcoes.onLance || (() => {})
+    this.onBloqueado = opcoes.onBloqueado || (() => {})
     this.onPromocao = opcoes.onPromocao || (() => {})
 
     this.#lerCores()
@@ -630,7 +631,10 @@ export class Board3D {
   }
 
   #aoPonteiroBaixo(e) {
-    if (this.engine.fimDeJogo) return
+    if (this.engine.fimDeJogo) {
+      this.onBloqueado('fimDeJogo')
+      return
+    }
     if (e.pointerType === 'mouse' && e.button !== 0) return
     e.preventDefault()
     try { this.canvas.setPointerCapture(e.pointerId) } catch { /* ignora */ }
@@ -734,7 +738,10 @@ export class Board3D {
   }
 
   #tratarClick(casa) {
-    if (this.engine.fimDeJogo) return
+    if (this.engine.fimDeJogo) {
+      this.onBloqueado('fimDeJogo')
+      return
+    }
     const peca = this.engine.pecaEm(casa)
 
     if (this.casaSelecionada) {
