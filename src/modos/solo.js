@@ -10,11 +10,12 @@ import { NIVEIS_IA } from '../config.js'
 // mensagens praticamente se sobrepunham e a partida corria em velocidade de
 // máquina.
 //
-// 1,5s deixa o aviso completo na tela e cria uma pausa antes da resposta.
-// O tempo que o Stockfish gasta pensando (movetime, por nível) vem DEPOIS
-// disso, então a sensação total fica: seu lance → 0,55s → "Vez do computador"
-// (~2s na tela) → lance da CPU → "Sua vez".
-const ESPERA_IA_MS = 1500
+// 3s deixava o aviso completo na tela e uma pausa confortável antes da
+// resposta. O tempo que o Stockfish gasta pensando (movetime, por nível) vem
+// DEPOIS disso, então a sensação total fica: seu lance → 0,55s → "Vez do
+// computador" (~2,4s na tela) → lance da CPU → "Sua vez".
+// Ajuste fino: 1500 ainda é rápido de ler, 3000 é o que está no ar.
+const ESPERA_IA_MS = 3000
 
 export class ModoSolo {
   constructor(opcoes) {
