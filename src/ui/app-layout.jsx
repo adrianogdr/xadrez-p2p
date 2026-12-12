@@ -322,6 +322,7 @@ export class AppLayout {
               </div>
               <div class="moves-list" id="history-list"><span class="move-empty">—</span></div>
               <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btn-undo" data-i18n="desfazer" hidden>Desfazer</button>
                 <button type="button" class="btn btn-secondary" id="btn-share-game" data-i18n="shareBtn">Compartilhar</button>
                 <button type="button" class="btn btn-secondary" id="btn-leave-game" data-i18n="leaveBtn">Sair</button>
               </div>

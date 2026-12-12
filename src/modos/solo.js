@@ -27,6 +27,11 @@ export class ModoSolo {
     this.callbacks = {}
     this._nivelAplicado = null
     this._aoPronto = null
+    // Geração da partida: sobe a cada desfazer. O Stockfish roda num worker e
+    // um "bestmove" pedido antes do desfazer ainda pode chegar depois; se for
+    // aplicado numa posição que já não existe, o tabuleiro quebra. Comparando
+    // a geração, a resposta velha é descartada.
+    this._geracao = 0
   }
 
   async iniciar() {
@@ -83,8 +88,17 @@ export class ModoSolo {
 
     if (msg.startsWith('bestmove')) {
       const uci = msg.split(/\s+/)[1]
-      if (uci && uci !== '(none)') this._aplicarLanceIA(uci)
-      else this.iaPensando = false
+      if (uci && uci !== '(none)') {
+        // Resposta de um pensamento anterior ao último desfazer: ignora. A
+        // geração é comparada com a do PEDIDO, não com a de agora.
+        if (this._geracaoPedido !== this._geracao) {
+          this.iaPensando = false
+          return
+        }
+        this._aplicarLanceIA(uci)
+      } else {
+        this.iaPensando = false
+      }
       return
     }
 
@@ -112,6 +126,9 @@ export class ModoSolo {
     this.iaPensando = true
     this.callbacks.onIaComecou?.()
 
+    // Marca a geração deste pedido: se a pessoa desfizer enquanto o Stockfish
+    // pensa, a resposta chega com essa marca velha e é descartada.
+    this._geracaoPedido = this._geracao
     this._definirNivel(this.nivelIA)
     const cfg = NIVEIS_IA[this.nivelIA - 1]
     this._enviar(`position fen ${this.engine.fen}`)
@@ -155,6 +172,49 @@ export class ModoSolo {
       setTimeout(() => this._lanceIA(), ESPERA_IA_MS)
     }
     return true
+  }
+
+  /**
+   * Volta jogadas contra a CPU. Sem limite: dá para voltar a partida inteira
+   * pelo histórico, lance por lance.
+   *
+   * Regra: depois do desfazer a vez tem que ser SUA. Se agora é a sua vez, o
+   * último lance foi da CPU, então voltam DOIS (o dela e o seu anterior). Se
+   * agora é a vez da CPU, o último lance foi o seu, então volta UM.
+   *
+   * Se a CPU estiver pensando, a resposta pendente é descartada (a geração
+   * sobe) e o desfazer é imediato.
+   */
+  desfazerLanceHumano() {
+    if (!this.engine) return false
+
+    // Nada feito ainda (ou só a abertura da CPU quando você é de pretas):
+    // não existe lance seu para voltar.
+    if (this.engine.historico.length === 0) return false
+
+    const minhaVez = this.engine.turno === this.corHumano
+    const voltar = minhaVez ? 2 : 1
+    if (this.engine.historico.length < voltar) return false
+
+    this._geracao += 1
+    this.iaPensando = false
+
+    for (let i = 0; i < voltar; i++) {
+      if (!this.engine.desfazer()) break
+    }
+
+    // lance = null: o main redesenha o tabuleiro sem animação de lance.
+    const estado = this.engine.serializar()
+    this.callbacks.onLanceFeito?.(null, estado)
+    this.callbacks.onTurnoHumano?.()
+    return true
+  }
+
+  /** Dá para desfazer agora? (usado pelo botão) */
+  get podeDesfazer() {
+    if (!this.engine || this.engine.historico.length === 0) return false
+    const minhaVez = this.engine.turno === this.corHumano
+    return this.engine.historico.length >= (minhaVez ? 2 : 1)
   }
 
   _verificarFimDeJogo() {

@@ -84,6 +84,8 @@ async function init() {
   ligarBotoesZoom();
   const btnRestart = $('btn-restart');
   if (btnRestart) btnRestart.addEventListener('click', reiniciarPartida);
+  const btnUndo = $('btn-undo');
+  if (btnUndo) btnUndo.addEventListener('click', desfazerJogada);
   criarTabuleiro();
   criarTutorial();
   configurarPix();
@@ -540,6 +542,8 @@ function ligarMotorJogo() {
     atualizarCapturadas();
     atualizarJogadores();
     tocarSomDoLance(estado);
+    // O botão "Desfazer" passa a valer (ou deixar de valer) depois do lance.
+    atualizarBotaoDesfazer();
   });
 
   motorJogo.on('onFimDeJogo', exibirFimDeJogo);
@@ -736,6 +740,32 @@ function exibirFimDeJogo(info) {
   // Oferece jogar novamente (solo/local). No remoto usa o fluxo de revanche.
   const btnRestart = $('btn-restart');
   if (btnRestart) btnRestart.hidden = modoAtual === 'remoto';
+}
+
+/**
+ * Volta uma jogada contra a CPU (só existe no modo solo). Volta os dois lances
+ * — o da CPU e o seu — para a vez ser sua de novo. Sem limite de lances.
+ */
+function desfazerJogada() {
+  if (modoAtual !== 'solo' || !motorJogo?.desfazerLanceHumano) return;
+
+  // Se o jogo tinha acabado (xeque-mate etc.), o desfazer reabre a partida:
+  // some o card de fim e o botão "Jogar novamente".
+  if (fimDeJogoNotificado) {
+    fimDeJogoNotificado = false;
+    $('turn-banner')?.classList.remove('is-fim');
+    const btnRestart = $('btn-restart');
+    if (btnRestart) btnRestart.hidden = true;
+    layout.setStatus('');
+    ultimoToastTurno = null; // o aviso de "sua vez" pode aparecer de novo
+  }
+
+  const voltou = motorJogo.desfazerLanceHumano();
+  if (!voltou) {
+    layout.toast(t('nadaParaDesfazer'), 'aviso');
+    return;
+  }
+  atualizarBotaoDesfazer();
 }
 
 // Reinicia a partida atual (solo/local) ou pede revanche (remoto).
@@ -1011,11 +1041,25 @@ function configurarPainelLateral() {
   if (latencia) latencia.hidden = !remoto;
   if (botaoCompartilhar) botaoCompartilhar.hidden = !remoto;
 
+  // "Desfazer" só no modo solo (contra a CPU): nos outros modos não existe
+  // lance seu isolado para voltar, e no remoto daria briga com o adversário.
+  const botaoDesfazer = $('btn-undo');
+  if (botaoDesfazer) botaoDesfazer.hidden = modoAtual !== 'solo';
+  atualizarBotaoDesfazer();
+
   const chat = $('chat-msgs');
   if (chat) chat.innerHTML = '';
 
   const ia = $('ia-panel');
   if (ia) ia.hidden = true;
+}
+
+// Habilita "Desfazer" quando existe lance seu para voltar. Chamado depois de
+// cada lance e depois de cada desfazer.
+function atualizarBotaoDesfazer() {
+  const botao = $('btn-undo');
+  if (!botao || botao.hidden) return;
+  botao.disabled = !motorJogo?.podeDesfazer;
 }
 
 function tocarSomDoLance(estado) {
