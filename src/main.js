@@ -43,6 +43,13 @@ let moduloBoard3D = null;
 let sorteioInicioFeito = false; // controla o sorteio de quem começa (1x por partida)
 let ultimoToastTurno = null; // turno do último aviso passageiro no tabuleiro
 let timerToastTurno = null; // timer do aviso passageiro
+let assinaturaParticipantes = ''; // nomes dos jogadores da sala (para log)
+let textoFimDeJogo = ''; // motivo detalhado exibido no card de fim de jogo
+
+// Registro detalhado da partida (diagnóstico de travamentos/desync).
+const CHAVE_REGISTRO = 'xadrez-p2p:registro';
+const MAX_REGISTRO = 400;
+let registrosPartida = [];
 // Respiro antes do "Sua vez" aparecer, no modo solo: depois de a CPU mover,
 // a peça dela chega ao destino (550ms) e a mensagem só vem após esta pausa.
 const ESPERA_MENSAGEM_MINHA_VEZ = 3000;
@@ -52,6 +59,127 @@ const FEN_INICIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
 // Atalhos de DOM
 const $ = (id) => document.getElementById(id);
+
+// ============================================================
+// Registro da partida (diagnóstico)
+// ============================================================
+function horaRegistro(ts) {
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function carregarRegistro() {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_REGISTRO);
+    const dados = bruto ? JSON.parse(bruto) : null;
+    if (Array.isArray(dados)) registrosPartida = dados.slice(-MAX_REGISTRO);
+  } catch {
+    registrosPartida = [];
+  }
+  renderizarRegistro();
+}
+
+function salvarRegistro() {
+  try {
+    sessionStorage.setItem(CHAVE_REGISTRO, JSON.stringify(registrosPartida));
+  } catch { /* storage indisponível: mantém só em memória */ }
+}
+
+function registrarLog(categoria, texto) {
+  if (!texto) return;
+  const item = { t: Date.now(), cat: categoria || 'sistema', texto: String(texto) };
+  registrosPartida.push(item);
+  if (registrosPartida.length > MAX_REGISTRO) {
+    registrosPartida = registrosPartida.slice(-MAX_REGISTRO);
+  }
+  salvarRegistro();
+
+  // Append incremental (evita redesenhar centenas de linhas a cada evento).
+  const container = $('log-list');
+  if (!container) return;
+  const vazio = container.querySelector('.log-empty');
+  if (vazio) vazio.remove();
+  while (container.children.length >= MAX_REGISTRO) {
+    container.firstElementChild?.remove();
+  }
+  container.append(criarLinhaRegistro(item));
+  container.scrollTop = container.scrollHeight;
+}
+
+function criarLinhaRegistro(item) {
+  const linha = document.createElement('div');
+  linha.className = `log-item log-${item.cat || 'sistema'}`;
+
+  const hora = document.createElement('span');
+  hora.className = 'log-time';
+  hora.textContent = horaRegistro(item.t);
+
+  const cat = document.createElement('span');
+  cat.className = 'log-cat';
+  cat.textContent = item.cat || 'sistema';
+
+  const texto = document.createElement('span');
+  texto.className = 'log-text';
+  texto.textContent = item.texto;
+
+  linha.append(hora, cat, texto);
+  return linha;
+}
+
+function renderizarRegistro() {
+  const container = $('log-list');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!registrosPartida.length) {
+    const vazio = document.createElement('span');
+    vazio.className = 'log-empty';
+    vazio.textContent = t('logEmpty');
+    container.append(vazio);
+    return;
+  }
+
+  for (const item of registrosPartida) {
+    container.append(criarLinhaRegistro(item));
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function textoDoRegistro() {
+  return registrosPartida
+    .map((item) => `${horaRegistro(item.t)} [${item.cat}] ${item.texto}`)
+    .join('\n');
+}
+
+async function copiarRegistro() {
+  const texto = textoDoRegistro();
+  if (!texto) {
+    layout?.toast(t('logEmpty'), 'info');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    // Fallback para navegadores sem Clipboard API (ou sem permissão).
+    const area = document.createElement('textarea');
+    area.value = texto;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); } catch { /* ignora */ }
+    area.remove();
+  }
+  layout?.toast(t('logCopied'), 'success');
+}
+
+function limparRegistro() {
+  registrosPartida = [];
+  salvarRegistro();
+  renderizarRegistro();
+  layout?.toast(t('logCleared'), 'info');
+}
 
 // ============================================================
 // Inicialização
@@ -80,7 +208,9 @@ async function init() {
     onTutPrev: () => tutorialEngine?.passoAnterior(),
     onTutNext: () => tutorialEngine?.proximoPasso(),
     onChatSend: (mensagem) => motorJogo?.enviarChat?.(mensagem),
-    onLanguageChange: atualizarTextosDinamicos
+    onLanguageChange: atualizarTextosDinamicos,
+    onCopyLog: copiarRegistro,
+    onClearLog: limparRegistro
   });
 
   promocaoModal = new PromocaoModal(document.body);
@@ -96,6 +226,8 @@ async function init() {
   restaurarNivelSolo();
   tratarParametrosUrl();
   atualizarEloHint();
+  carregarRegistro();
+  registrarLog('sistema', 'Aplicação iniciada.');
 
   themeManager.subscribe(() => {
     tabuleiro?.atualizarTema?.();
@@ -228,6 +360,7 @@ function prepararTabuleiro(orientacao = 'w') {
   tabuleiro.renderizar();
   ultimoFenRenderizado = motorJogo.engine.fen;
   fimDeJogoNotificado = false;
+  textoFimDeJogo = '';
   ultimoToastTurno = null; // permite o aviso de quem começa na nova partida
   clearTimeout(timerToastTurno);
   const toast = $('turn-toast');
@@ -256,25 +389,77 @@ function atualizarBotoesZoom() {
 
 function tentarLanceNoTabuleiro(origem, destino, promocao) {
   if (!motorJogo) return;
+  const uci = `${origem}${destino}${promocao || ''}`;
 
   if (modoAtual === 'solo') {
-    motorJogo.tentarLanceHumano(origem, destino, promocao);
+    const ok = motorJogo.tentarLanceHumano(origem, destino, promocao);
+    if (!ok) {
+      registrarLog('bloqueio', `Lance ${uci} recusado (solo): ${motivoLanceRecusado(motorJogo, motorJogo.corHumano)}.`);
+    }
     return;
   }
 
   if (modoAtual === 'local') {
-    motorJogo.tentarLance(origem, destino, promocao);
+    const ok = motorJogo.tentarLance(origem, destino, promocao);
+    if (!ok) {
+      registrarLog('bloqueio', `Lance ${uci} recusado (local): ${motivoLanceRecusado(motorJogo, motorJogo.engine.turno)}.`);
+    }
     return;
   }
 
   if (modoAtual === 'remoto') {
-    if (motorJogo.ehMinhaVez) {
-      motorJogo.tentarLance(origem, destino, promocao);
-    } else {
+    if (motorJogo.engine.fimDeJogo) {
+      registrarLog('bloqueio', `Lance ${uci} recusado: partida encerrada (${motivoFimDeJogo()}).`);
+      layout.toast(t('fimDeJogo'), 'warning');
+      return;
+    }
+    if (!motorJogo.ehMinhaVez) {
+      registrarLog(
+        'bloqueio',
+        `Lance ${uci} recusado: não é sua vez (turno=${motorJogo.engine.turno}, ` +
+        `sua cor=${motorJogo.minhaCor || '?'}, iniciado=${motorJogo.jogoIniciado ? 'sim' : 'não'}).`
+      );
       layout.toast(t('naoSuaVez'), 'warning');
       tabuleiro.aoLanceFeito({ from: origem, to: destino }, motorJogo.engine.fen);
+      return;
     }
+    const motor = motorJogo;
+    motor.tentarLance(origem, destino, promocao)
+      .then((ok) => {
+        if (!ok) {
+          registrarLog('bloqueio', `Lance ${uci} recusado (remoto): ${motivoLanceRecusado(motor, motor.minhaCor)}.`);
+        }
+      })
+      .catch((erro) => {
+        registrarLog('erro', `Falha ao enviar o lance ${uci}: ${erro?.message || erro}`);
+      });
   }
+}
+
+// Explica por que um lance foi recusado — vai para o Registro.
+function motivoLanceRecusado(motor, corEsperada) {
+  if (!motor?.engine) return 'motor indisponível';
+  if (motor.engine.fimDeJogo) return `partida encerrada (${motivoFimDeJogo()})`;
+  if (motor.iaPensando) return 'IA ainda pensando';
+  if (motor.engine.turno !== corEsperada) {
+    return `não é a vez (turno=${motor.engine.turno}, esperado=${corEsperada || '?'})`;
+  }
+  return 'lance ilegal para a posição atual';
+}
+
+// Motivo detalhado do fim (ajuda a distinguir xeque-mate de empates).
+function motivoFimDeJogo() {
+  const e = motorJogo?.engine;
+  if (!e) return 'sem motor';
+  if (e.xequeMate) return 'xeque-mate';
+  if (e.afogamento) return 'afogamento';
+  try {
+    if (e.chess?.isDrawByFiftyMoves?.()) return 'empate por 50 lances';
+    if (e.chess?.isThreefoldRepetition?.()) return 'empate por repetição';
+    if (e.chess?.isInsufficientMaterial?.()) return 'empate por material insuficiente';
+  } catch { /* versão sem os helpers: cai no genérico */ }
+  if (e.empate) return 'empate';
+  return 'em andamento';
 }
 
 // ============================================================
@@ -467,13 +652,21 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
   modoAtual = 'remoto';
   rotuloModoKey = 'remoteTitle';
   sorteioInicioFeito = false; // permite sortear de novo em cada partida
+  assinaturaParticipantes = '';
+
+  registrarLog(
+    'sala',
+    `${souCriador ? 'Criando' : 'Entrando na'} sala ${codigo}` +
+    (souCriador ? ` · cor escolhida: ${corPreferida === 'w' ? 'brancas' : 'pretas'}` : '') +
+    ` · nome: ${nome}.`
+  );
 
   layout.setRemoteStatus(souCriador ? t('criandoSala') : t('conectandoSala'));
 
   try {
     motorJogo = new ModoRemoto({ nome, codigo, corPreferida, souCriador });
     // Define minhaCor imediatamente para o criador usar a cor escolhida.
-    // Para o cliente, será sobrescrito pelo evento onCorAtribuida (estado da sala).
+    // Para o cliente, a cor real vem do estado da sala (onCorAtribuida).
     if (souCriador) motorJogo.minhaCor = corPreferida;
     ligarMotorJogo();
     configurarPainelLateral();
@@ -493,21 +686,33 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
     // Tabuleiro em posição FIXA (brancas embaixo, pretas em cima) para
     // host e cliente verem o mesmo layout. A cor escolhida só define de
     // quem é a vez.
-    const minhaCor = souCriador
-      ? corPreferida
-      : (motorJogo.minhaCor || (corPreferida === 'w' ? 'b' : 'w'))
-    motorJogo.minhaCor = minhaCor
-    prepararTabuleiro('w');
+    if (souCriador) motorJogo.minhaCor = corPreferida;
+    // Se o estado do jogo já chegou durante a conexão (ex.: entrar numa sala
+    // com partida em andamento), NÃO recomeça do zero.
+    const estadoJaRecebido = Boolean(motorJogo.engine?.historico?.length) || Boolean(motorJogo.engine?.fimDeJogo);
+    if (!estadoJaRecebido) {
+      prepararTabuleiro('w');
+    } else {
+      tabuleiro.engine = motorJogo.engine;
+      tabuleiro.renderizar();
+      ultimoToastTurno = null;
+      registrarLog('sala', `Estado existente recebido ao entrar (${motorJogo.engine.historico?.length || 0} meias-jogadas).`);
+    }
     atualizarStatus(motorJogo.engine.serializar());
     atualizarJogadores();
+    atualizarHistorico();
+    atualizarCapturadas();
 
     if (souCriador) {
       layout.toast(t('salaCriada'), 'success');
+      registrarLog('sala', 'Sala criada. Aguardando o adversário entrar.');
     } else {
       layout.toast(t('aguardando'), 'info');
+      registrarLog('sala', 'Conectado à sala. Aguardando o estado do jogo.');
     }
   } catch (erro) {
     console.error('[criarSala/entrarSala] Erro:', erro);
+    registrarLog('erro', `Falha ao conectar na sala ${codigo}: ${erro.message}`);
     layout.setRemoteStatus(t('erroConectar', { msg: erro.message }), 'error');
     layout.toast(t('erroConectar', { msg: erro.message }), 'error');
     limparMotores();
@@ -522,6 +727,7 @@ function ligarMotorJogo() {
   if (!motorJogo) return;
 
   motorJogo.on('onNovaPartida', (estado) => {
+    registrarLog('sistema', `Nova partida (${modoAtual || '?'}).`);
     prepararTabuleiro(tabuleiro?.orientacao || 'w');
     atualizarStatus(estado);
     atualizarHistorico();
@@ -539,6 +745,25 @@ function ligarMotorJogo() {
     }
 
     if (estado?.fen) ultimoFenRenderizado = estado.fen;
+
+    // Registra o lance (com captura, promoção, xeque etc.) no Registro.
+    if (lance) {
+      const cor = lance.color === 'w' ? t('brancas') : t('pretas');
+      const numero = Math.ceil((motorJogo.engine?.historico?.length || 1) / 2);
+      const extras = [
+        lance.captured ? 'captura' : '',
+        lance.promotion ? `promoção=${lance.promotion}` : '',
+        estado?.emXeque ? 'xeque' : '',
+        estado?.xequeMate ? 'xeque-mate' : '',
+        estado?.empate ? 'empate' : ''
+      ].filter(Boolean).join(' · ');
+      registrarLog(
+        'lance',
+        `${numero}. ${lance.san} (${lance.from}${lance.to}) · ${cor}${extras ? ' · ' + extras : ''}`
+      );
+    } else {
+      registrarLog('estado', `Tabuleiro redesenhado sem lance (${estado?.historico?.length || 0} meias-jogadas, turno ${estado?.turno || '?'}).`);
+    }
 
     atualizarStatus(estado);
     atualizarHistorico();
@@ -583,6 +808,7 @@ function ligarMotorJogo() {
     motorJogo.on('onIaErro', (mensagem) => {
       const painel = $('ia-panel');
       if (painel) painel.hidden = true;
+      registrarLog('erro', `IA: ${mensagem}`);
       layout.toast(t('erroGenerico', { msg: mensagem }), 'error');
     });
   }
@@ -591,11 +817,13 @@ function ligarMotorJogo() {
     motorJogo.on('onConectado', (info) => {
       linkSala = info.link;
       layout.setRemoteStatus(t('conectado'), 'success');
+      registrarLog('sala', `Conectado à sala ${info.codigo || '?'} (${motorJogo?.souCriador ? 'criador' : 'convite'}).`);
     });
 
     motorJogo.on('onCorAtribuida', (cor) => {
       if (cor) {
         motorJogo.minhaCor = cor;
+        registrarLog('sala', `Sua cor: ${cor === 'w' ? 'brancas' : 'pretas'}.`);
         // Tabuleiro permanece em posição fixa (brancas embaixo).
         // A cor só define de quem é a vez.
         atualizarJogadores();
@@ -604,6 +832,7 @@ function ligarMotorJogo() {
     });
 
     motorJogo.on('onJogoIniciado', () => {
+      registrarLog('sala', 'Partida iniciada: dois jogadores na sala.');
       atualizarStatus(motorJogo.engine.serializar());
       atualizarJogadores();
     });
@@ -613,6 +842,18 @@ function ligarMotorJogo() {
     motorJogo.on('onComecaDefinido', (corComeca) => {
       if (sorteioInicioFeito) return
       sorteioInicioFeito = true
+
+      // Proteção: se a partida já tem lances (ex.: reconexão/estado
+      // reaplicado), NÃO recomeça do zero. Antes isso podia “teleportar”
+      // o jogo para a posição inicial no meio da partida.
+      const lances = motorJogo?.engine?.historico?.length || 0;
+      if (lances > 0) {
+        registrarLog('sala', `Sorteio de início ignorado: a partida já tem ${lances} meias-jogadas.`);
+        atualizarStatus(motorJogo?.engine?.serializar?.());
+        return;
+      }
+
+      registrarLog('sala', `Sorteio de início: ${corComeca === 'w' ? 'brancas' : 'pretas'} começam.`);
       layout.mostrarSorteio()
       setTimeout(() => {
         layout.revelarSorteio(corComeca)
@@ -626,14 +867,27 @@ function ligarMotorJogo() {
       }, 2000)
     });
 
-    motorJogo.on('onParticipantes', atualizarJogadores);
+    motorJogo.on('onParticipantes', (lista) => {
+      const assinatura = (lista || [])
+        .map((p) => `${p.nome || p.id}${p.eu ? ' (eu)' : ''}${p.cor ? ' [' + (p.cor === 'w' ? 'brancas' : 'pretas') + ']' : ''}`)
+        .join(' | ');
+      if (assinatura && assinatura !== assinaturaParticipantes) {
+        assinaturaParticipantes = assinatura;
+        registrarLog('sala', `Participantes: ${assinatura}.`);
+      }
+      atualizarJogadores();
+    });
 
     motorJogo.on('onJogoAtualizado', (estado) => {
       if (!motorJogo || !tabuleiro || !estado) return;
-      // O ModoRemoto já carrega o FEN antes de avisar; aqui restauramos
-      // o estado completo (com histórico) e evitamos renderizar duas vezes
-      // o mesmo lance.
-      if (estado.fen === ultimoFenRenderizado) return;
+      // Aplica o estado recebido se ele realmente mudou. Antes o filtro era
+      // pelo último FEN renderizado; agora comparamos com o motor atual
+      // (FEN + histórico), para não perder atualizações legítimas.
+      const atual = motorJogo.engine;
+      const mesmoFen = atual?.fen === estado.fen;
+      const mesmoHistorico =
+        (atual?.historico?.length || 0) === (estado.historico?.length || 0);
+      if (mesmoFen && mesmoHistorico) return;
 
       motorJogo.engine = ChessEngine.desserializar(estado);
       tabuleiro.engine = motorJogo.engine;
@@ -641,10 +895,21 @@ function ligarMotorJogo() {
 
       const historico = motorJogo.engine.historico || [];
       const ultimoLance = historico[historico.length - 1] || null;
-      if (ultimoLance) tabuleiro.aoLanceFeito(ultimoLance, estado.fen);
-      else {
+      if (ultimoLance) {
+        const cor = ultimoLance.color === 'w' ? t('brancas') : t('pretas');
+        registrarLog(
+          'lance',
+          `Recebido ${Math.ceil(historico.length / 2)}. ${ultimoLance.san} ` +
+          `(${ultimoLance.from}${ultimoLance.to}) · ${cor} · turno agora: ${estado.turno}.`
+        );
+        tabuleiro.aoLanceFeito(ultimoLance, estado.fen);
+      } else {
         tabuleiro.ultimoLance = null;
         tabuleiro.renderizar();
+      }
+
+      if (estado.fimDeJogo) {
+        registrarLog('fim', `Estado final recebido · motivo=${motivoFimDeJogo()} · resultado=${estado.resultado || '—'}.`);
       }
 
       atualizarStatus(estado);
@@ -655,20 +920,32 @@ function ligarMotorJogo() {
     });
 
     motorJogo.on('onLanceAdversario', (lance) => {
+      registrarLog('sala', `Notificação de lance do adversário: ${lance.san} (${lance.from}${lance.to}).`);
       layout.toast(`${motorJogo?.adversario?.nome || t('adversario')}: ${lance.san}`, 'info');
     });
 
     motorJogo.on('onPedidoEmpate', () => {
+      registrarLog('sala', 'Adversário ofereceu empate.');
       layout.showConfirm(t('empateOferecido'), t('oponenteOfereceuEmpate'))
         .then(() => motorJogo?.aceitarEmpate())
         .catch(() => motorJogo?.recusarEmpate());
     });
 
-    motorJogo.on('onEmpateAceito', () => layout.toast(t('empateAceito'), 'success'));
-    motorJogo.on('onEmpateRecusado', () => layout.toast(t('empateRecusado'), 'warning'));
-    motorJogo.on('onAdversarioDesistiu', () => layout.toast(t('adversarioDesistiu'), 'success'));
+    motorJogo.on('onEmpateAceito', () => {
+      registrarLog('fim', 'Empate aceito.');
+      layout.toast(t('empateAceito'), 'success');
+    });
+    motorJogo.on('onEmpateRecusado', () => {
+      registrarLog('sala', 'Empate recusado.');
+      layout.toast(t('empateRecusado'), 'warning');
+    });
+    motorJogo.on('onAdversarioDesistiu', () => {
+      registrarLog('fim', 'Adversário desistiu.');
+      layout.toast(t('adversarioDesistiu'), 'success');
+    });
 
     motorJogo.on('onPedidoRematch', () => {
+      registrarLog('sala', 'Adversário pediu revanche.');
       layout.showConfirm(t('revanche'), t('revancheOferecida'))
         .then(() => motorJogo?.aceitarRematch())
         .catch(() => layout.toast(t('revancheRecusada'), 'warning'));
@@ -681,12 +958,14 @@ function ligarMotorJogo() {
       atualizarStatus(motorJogo.engine.serializar());
       atualizarHistorico();
       atualizarCapturadas();
+      registrarLog('sala', 'Revanche iniciada.');
       layout.toast(t('novaPartidaIniciada'), 'success');
     });
 
     motorJogo.on('onChat', (mensagem, de, proprio) => adicionarMensagemChat(mensagem, de, proprio));
 
     motorJogo.on('onAdversarioSaiu', () => {
+      registrarLog('sala', 'Adversário saiu da sala.');
       layout.toast(t('adversarioSaiu'), 'warning');
       layout.setStatus(t('adversarioSaiu'));
       setTimeout(() => {
@@ -696,13 +975,21 @@ function ligarMotorJogo() {
     });
 
     motorJogo.on('onFalhaConexao', (detalhe) => {
+      registrarLog('erro', `Falha de conexão com ${detalhe?.nome || detalhe?.codigo || 'o adversário'}.`);
       layout.toast(t('falhaConexao', { nome: detalhe?.nome || t('adversario') }), 'error');
     });
 
-    motorJogo.on('onRelayFalhou', () => layout.toast(t('relayIndisponivel'), 'error'));
-    motorJogo.on('onErro', (mensagem) => layout.toast(t('erroGenerico', { msg: mensagem }), 'error'));
+    motorJogo.on('onRelayFalhou', () => {
+      registrarLog('erro', 'Servidor de sinalização indisponível; tentando reconectar.');
+      layout.toast(t('relayIndisponivel'), 'error');
+    });
+    motorJogo.on('onErro', (mensagem) => {
+      registrarLog('erro', `Sala: ${mensagem}`);
+      layout.toast(t('erroGenerico', { msg: mensagem }), 'error');
+    });
 
     motorJogo.on('onSaiu', () => {
+      registrarLog('sala', 'Você saiu da sala.');
       limparMotores();
       layout.switchView('home');
     });
@@ -729,7 +1016,18 @@ function exibirFimDeJogo(info) {
     desistencia: () => t('desistencia', { vencedor })
   };
 
-  const mensagem = mensagens[info.tipo]?.() || t('fimDeJogo');
+  let mensagem = mensagens[info.tipo]?.() || t('fimDeJogo');
+  registrarLog(
+    'fim',
+    `${mensagem} · tipo=${info.tipo || '?'} · motivo=${motivoFimDeJogo()} · resultado=${info.resultado || '—'}.`
+  );
+  // Explica o motivo exato no card de fim (inclusive empates que não são
+  // xeque-mate: repetição, 50 lances, material insuficiente).
+  const motivo = motivoFimDeJogo();
+  if (motivo === 'empate por repetição') mensagem = t('empateRepeticao');
+  else if (motivo === 'empate por 50 lances') mensagem = t('empateCinquentaLances');
+  else if (motivo === 'empate por material insuficiente') mensagem = t('empateMaterial');
+  textoFimDeJogo = mensagem;
   const ganhou = String(info.vencedor || '').toLowerCase().startsWith('voc');
   const tipo = empate
     ? 'warning'
@@ -738,7 +1036,7 @@ function exibirFimDeJogo(info) {
   layout.toast(mensagem, tipo);
   // Mostra o card de fim de jogo (com o botão "Jogar novamente") e o texto.
   $('turn-banner')?.classList.add('is-fim');
-  layout.setStatus(t('fimDeJogo'));
+  layout.setStatus(mensagem);
   sons.tocar('gameEnd');
   // Oferece jogar novamente (solo/local). No remoto usa o fluxo de revanche.
   const btnRestart = $('btn-restart');
@@ -756,6 +1054,7 @@ function desfazerJogada() {
   // some o card de fim e o botão "Jogar novamente".
   if (fimDeJogoNotificado) {
     fimDeJogoNotificado = false;
+    textoFimDeJogo = '';
     $('turn-banner')?.classList.remove('is-fim');
     const btnRestart = $('btn-restart');
     if (btnRestart) btnRestart.hidden = true;
@@ -809,9 +1108,11 @@ function atualizarStatus(estado = null) {
     // Modo solo: adversário é a CPU/IA
     texto = engine.turno === motorJogo.corHumano ? t('suaVez') : t('vezCpu');
   } else if (modoAtual === 'remoto' && motorJogo) {
-    // PvP remoto: mostra o nome do adversário
+    // PvP remoto: só anuncia a vez depois que os dois jogadores estão na
+    // sala e a partida realmente começou (evita mostrar "Vez do adversário"
+    // enquanto você ainda está sozinho aguardando alguém entrar).
     const nomeOponente = motorJogo.adversario?.nome || t('adversario');
-    if (!motorJogo.minhaCor) texto = t('aguardando');
+    if (!motorJogo.jogoIniciado || !motorJogo.minhaCor) texto = t('aguardando');
     else texto = engine.turno === motorJogo.minhaCor ? t('suaVez') : t('vezDe', { nome: nomeOponente });
   } else if (modoAtual === 'local') {
     // PvP local: mostra o nome do jogador da vez
@@ -831,7 +1132,7 @@ function atualizarStatus(estado = null) {
   // "Jogar novamente"). Durante a partida, a vez é indicada apenas pelo aviso
   // passageiro no centro do tabuleiro e pelo destaque colorido das barras.
   $('turn-banner')?.classList.toggle('is-fim', fim);
-  if (fim) layout.setStatus(t('fimDeJogo'));
+  if (fim) layout.setStatus(textoFimDeJogo || t('fimDeJogo'));
   else layout.setStatus('');
 
   // Destaque da barra ativa — em TODOS os modos as barras ficam organizadas
@@ -845,7 +1146,9 @@ function atualizarStatus(estado = null) {
   aplicarCoresTurno();
 
   // Aviso passageiro no centro do tabuleiro a cada troca de vez.
-  if (fim) {
+  // No remoto, nada de aviso antes de os dois estarem na sala/partida iniciada.
+  const aguardandoRemoto = modoAtual === 'remoto' && motorJogo && !motorJogo.jogoIniciado;
+  if (fim || aguardandoRemoto) {
     ultimoToastTurno = null
   } else if (textoBase && engine.turno !== ultimoToastTurno) {
     ultimoToastTurno = engine.turno
@@ -929,8 +1232,8 @@ function atualizarHistorico() {
 }
 
 function atualizarCapturadas() {
-  const brancasCapturadas = []; // peças brancas que foram capturadas
-  const pretasCapturadas = [];  // peças pretas que foram capturadas
+  const brancasCapturadas = []; // peças brancas que foram capturadas (pelas pretas)
+  const pretasCapturadas = [];  // peças pretas que foram capturadas (pelas brancas)
   const historico = motorJogo?.engine?.historico || [];
 
   for (const lance of historico) {
@@ -942,24 +1245,22 @@ function atualizarCapturadas() {
     else pretasCapturadas.push(simbolo);
   }
 
-  const rotulo = t('capturadasLabel');
   const minhaEl = $('my-captured');
   const oppEl = $('opp-captured');
 
   if (modoAtual === 'local') {
-    // PvP Local: my-bar (baixo) = brancas, opp-bar (topo) = pretas
+    // PvP Local: my-bar (baixo) = brancas, opp-bar (topo) = pretas.
     const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
     const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2');
-    
-    // minhaEl (baixo, brancas) mostra peças PRETAS capturadas (pelas brancas)
-    if (minhaEl) minhaEl.textContent = `${nomeBrancas} (${rotuloPretas}: ${pretasCapturadas.join(' ') || '—'})`;
-    // oppEl (topo, pretas) mostra peças BRANCAS capturadas (pelas pretas)
-    if (oppEl) oppEl.textContent = `${nomePretas} (${rotuloBrancas}: ${brancasCapturadas.join(' ') || '—'})`;
+    const rotuloBrancas = t('brancas');
+    const rotuloPretas = t('pretas');
+
+    // A barra de baixo (brancas) mostra as peças PRETAS que ela capturou.
+    if (minhaEl) minhaEl.textContent = `${nomeBrancas} (${rotuloPretas} capturadas: ${pretasCapturadas.join(' ') || '—'})`;
+    // A barra de cima (pretas) mostra as peças BRANCAS que ela capturou.
+    if (oppEl) oppEl.textContent = `${nomePretas} (${rotuloBrancas} capturadas: ${brancasCapturadas.join(' ') || '—'})`;
   } else {
     const rotulo = t('capturadasLabel');
-    const minhaEl = $('my-captured');
-    const oppEl = $('opp-captured');
-    
     const minhaCor = modoAtual === 'solo'
       ? motorJogo?.corHumano
       : modoAtual === 'remoto'
@@ -1126,6 +1427,7 @@ function adicionarMensagemChat(mensagem, de, proprio) {
 
 function atualizarTextosDinamicos() {
   atualizarEloHint();
+  renderizarRegistro();
   if (rotuloModoKey) layout?.setGameModeLabel(t(rotuloModoKey));
   if (motorJogo) {
     atualizarStatus(motorJogo.engine.serializar());
@@ -1185,6 +1487,8 @@ function limparMotores() {
   modoAtual = null;
   ultimoFenRenderizado = '';
   fimDeJogoNotificado = false;
+  textoFimDeJogo = '';
+  assinaturaParticipantes = '';
 
   if (tabuleiro) {
     tabuleiro.engine = new ChessEngine();

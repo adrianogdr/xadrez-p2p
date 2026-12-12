@@ -343,6 +343,24 @@ export class AppLayout {
                 <button type="submit" class="btn btn-primary" data-i18n="chatSend">Enviar</button>
               </form>
             </div>
+
+            <!-- Registro detalhado da partida (ajuda a diagnosticar travamentos
+                 e dessincronizações). Recolhido por padrão. -->
+            <div class="panel" id="log-panel" data-collapsible="registro">
+              <div class="panel-head">
+                <span class="panel-title" data-i18n="logTitle">Registro</span>
+                <span class="panel-head-right">
+                  <button type="button" class="panel-toggle" aria-expanded="true" aria-label="Minimizar/expandir" data-i18n-aria="minimizar">
+                    ${icon('expand_less')}
+                  </button>
+                </span>
+              </div>
+              <div class="log-list" id="log-list"></div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btn-copy-log" data-i18n="copyLog">Copiar</button>
+                <button type="button" class="btn btn-secondary" id="btn-clear-log" data-i18n="clearLog">Limpar</button>
+              </div>
+            </div>
           </aside>
         </div>
       </section>
@@ -798,6 +816,12 @@ export class AppLayout {
           break;
         case 'btn-join-confirm':
           this.callbacks.onJoinConfirm?.();
+          break;
+        case 'btn-copy-log':
+          this.callbacks.onCopyLog?.();
+          break;
+        case 'btn-clear-log':
+          this.callbacks.onClearLog?.();
           break;
         default:
           break;
@@ -1268,7 +1292,9 @@ export class AppLayout {
       if (!chave) return;
       let salvo = null;
       try { salvo = localStorage.getItem('xadrez-p2p:painel-' + chave) } catch { /* ignora */ }
-      if (salvo === '1') this.togglePainel(painel, true);
+      // O "Registro" começa recolhido por padrão (só abre quando o usuário
+      // quiser acompanhar/depurar), mas respeita a escolha salva.
+      if (salvo === '1' || (salvo === null && chave === 'registro')) this.togglePainel(painel, true);
     });
   }
 

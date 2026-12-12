@@ -69,7 +69,9 @@ export class ModoRemoto {
     this.sala.addEventListener('jogo-atualizado', (e) => {
       const estado = e.detail
       if (estado) {
-        this.engine.carregarFen(estado.fen)
+        // O estado completo (FEN + histórico) é aplicado pelo main em
+        // onJogoAtualizado. Não mexer no engine aqui: carregarFen apagava
+        // o histórico e podia deixar a UI dessincronizada.
         this.callbacks.onJogoAtualizado?.(estado)
         this._verificarFimDeJogo(estado)
       }
