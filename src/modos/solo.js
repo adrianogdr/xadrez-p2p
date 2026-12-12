@@ -50,7 +50,15 @@ export class ModoSolo {
       this.callbacks.onIaErro?.(mensagem)
     }
 
-    this.worker.onmessage = (e) => this._tratarWorker(e.data)
+    this.worker.onmessage = (e) => {
+      try {
+        this._tratarWorker(e.data)
+      } catch (erro) {
+        // Um erro inesperado no processamento não pode congelar a partida.
+        this.iaPensando = false
+        this.callbacks.onIaErro?.(erro?.message || 'Erro ao processar a resposta da IA')
+      }
+    }
 
     await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -137,30 +145,56 @@ export class ModoSolo {
   }
 
   _aplicarLanceIA(uci) {
+    // Sempre libera a flag antes de qualquer coisa: um erro aqui não pode
+    // deixar `iaPensando` preso e travar a sua vez para o resto da partida.
+    this.iaPensando = false
+
     const origem = uci.slice(0, 2)
     const destino = uci.slice(2, 4)
     const promocao = uci[4] || 'q'
 
-    const lance = this.engine.tentarLance(origem, destino, promocao)
-    this.iaPensando = false
+    let lance = this.engine.tentarLance(origem, destino, promocao)
+    if (!lance) {
+      // Acontece se o Stockfish devolver um UCI inválido (posição
+      // dessincronizada). Nunca deixa a partida travada: avisa e joga o
+      // primeiro lance legal disponível como emergência.
+      const legais = this.engine.todosLancesLegais()
+      this.callbacks.onIaErro?.(
+        `A IA devolveu um lance inválido (${uci}); usando um lance legal de emergência.`
+      )
+      const emergencia = legais[0]
+      if (!emergencia) return
+      lance = this.engine.tentarLance(
+        emergencia.from,
+        emergencia.to,
+        emergencia.promotion || 'q'
+      )
+    }
 
-    if (lance) {
-      this.callbacks.onLanceFeito?.(lance, this.engine.serializar())
-      this._verificarFimDeJogo()
+    if (!lance) {
+      this.callbacks.onIaErro?.('A IA não conseguiu concluir a jogada.')
+      return
+    }
 
-      if (!this.engine.fimDeJogo) {
-        this.callbacks.onTurnoHumano?.()
-      }
-    } else {
-      console.error('Lance da IA inválido:', uci)
-      this.callbacks.onIaErro?.('A IA devolveu um lance inválido')
+    this.callbacks.onLanceFeito?.(lance, this.engine.serializar())
+    this._verificarFimDeJogo()
+
+    if (!this.engine.fimDeJogo) {
+      this.callbacks.onTurnoHumano?.()
     }
   }
 
   // Lance do humano
   tentarLanceHumano(origem, destino, promocao) {
-    if (this.iaPensando || this.engine.fimDeJogo) return false
+    if (this.engine.fimDeJogo) return false
     if (this.engine.turno !== this.corHumano) return false
+
+    // Não deveria acontecer, mas se a flag "pensando" ficou presa de uma
+    // resposta perdida da IA, libera a sua vez em vez de bloquear a jogada.
+    if (this.iaPensando) {
+      this.iaPensando = false
+      this.callbacks.onIaErro?.('A IA não respondeu a tempo; liberando a sua vez.')
+    }
 
     const lance = this.engine.tentarLance(origem, destino, promocao)
     if (!lance) return false

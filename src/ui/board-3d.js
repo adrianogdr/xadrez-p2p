@@ -74,6 +74,7 @@ export class Board3D {
 
     this.onLance = opcoes.onLance || (() => {})
     this.onBloqueado = opcoes.onBloqueado || (() => {})
+    this.onDestinoIlegal = opcoes.onDestinoIlegal || (() => {})
     this.onPromocao = opcoes.onPromocao || (() => {})
 
     this.#lerCores()
@@ -709,7 +710,11 @@ export class Board3D {
 
       if (destino && destino !== origem) {
         const lanceValido = this.engine.lancesLegaisDe(origem).find((l) => l.to === destino)
-        if (lanceValido) this.#tentarLance(origem, destino)
+        if (lanceValido) {
+          this.#tentarLance(origem, destino)
+        } else if (this.engine.pecaEm(destino)) {
+          this.onDestinoIlegal(origem, destino)
+        }
       }
       return
     }
@@ -756,6 +761,9 @@ export class Board3D {
       } else if (peca && peca.color === this.engine.turno) {
         this.#selecionarCasa(casa)
       } else {
+        if (peca && peca.color !== this.engine.turno) {
+          this.onDestinoIlegal(this.casaSelecionada, casa)
+        }
         this.#limparSelecao()
       }
     } else if (peca && peca.color === this.engine.turno) {

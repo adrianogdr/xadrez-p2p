@@ -58,6 +58,7 @@ export class BoardRenderer {
     // Callbacks
     this.onLance = opcoes.onLance || (() => {})
     this.onBloqueado = opcoes.onBloqueado || (() => {})
+    this.onDestinoIlegal = opcoes.onDestinoIlegal || (() => {})
     this.onPromocao = opcoes.onPromocao || (() => {})
 
     this.#criarSVG()
@@ -287,6 +288,12 @@ export class BoardRenderer {
         if (peca && peca.color === this.engine.turno) {
           this.#selecionarCasa(casa)
         } else {
+          // Destino não é lance legal. Registra só quando a intenção era
+          // capturar (peça adversária na casa), para não poluir o Registro
+          // com cliques em casas vazias.
+          if (peca && peca.color !== this.engine.turno) {
+            this.onDestinoIlegal(this.casaSelecionada, casa)
+          }
           this.#limparSelecao()
         }
       }
@@ -432,6 +439,7 @@ export class BoardRenderer {
         this.#tentarLance(casa, casaDestino)
         return
       }
+      if (this.engine.pecaEm(casaDestino)) this.onDestinoIlegal(casa, casaDestino)
     }
 
     // Lance inválido - animar volta

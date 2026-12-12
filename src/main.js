@@ -297,6 +297,17 @@ function criarTabuleiro() {
         exibirFimDeJogo({ tipo, vencedor, resultado: engine.resultado });
       }
     },
+    // Clique/arraste para uma casa que o motor de regras recusou. Fica no
+    // Registro para diferenciar "regra do xadrez" de "bug de interface".
+    onDestinoIlegal: (origem, destino) => {
+      const peca = motorJogo?.engine?.pecaEm?.(origem);
+      const tipo = peca ? `${peca.color === 'w' ? 'branca' : 'preta'} ${peca.type}` : 'peça?';
+      registrarLog(
+        'bloqueio',
+        `Destino ${destino} recusado pelo motor de regras para ${origem} (${tipo}).` +
+        (motorJogo?.engine?.emXeque ? ' O rei está em xeque: só valem lances que saiam do xeque.' : '')
+      );
+    },
     onPromocao: (origem, destino, cor, callback) => {
       promocaoModal?.mostrar(origem, destino, cor, callback);
     }
@@ -783,7 +794,9 @@ function ligarMotorJogo() {
       const cor = lance.color === 'w' ? t('brancas') : t('pretas');
       const numero = Math.ceil((motorJogo.engine?.historico?.length || 1) / 2);
       const extras = [
-        lance.captured ? 'captura' : '',
+        lance.piece ? `peça=${lance.piece}` : '',
+        lance.uci ? `uci=${lance.uci}` : '',
+        lance.captured ? `captura=${lance.captured}` : '',
         lance.promotion ? `promoção=${lance.promotion}` : '',
         estado?.emXeque ? 'xeque' : '',
         estado?.xequeMate ? 'xeque-mate' : '',
@@ -1264,54 +1277,32 @@ function atualizarHistorico() {
 }
 
 function atualizarCapturadas() {
-  const brancasCapturadas = []; // peças brancas que foram capturadas (pelas pretas)
-  const pretasCapturadas = [];  // peças pretas que foram capturadas (pelas brancas)
+  // Tabuleiro fixo: barra de baixo = BRANCAS, barra de cima = PRETAS.
+  // A contagem é por cor de quem jogou (lance.color), não por "eu ×
+  // adversário" — assim funciona igual em solo, local e remoto, inclusive
+  // quando o humano está com as pretas.
+  const capturadasPelasBrancas = []; // peças PRETAS que as brancas capturaram
+  const capturadasPelasPretas = []; // peças BRANCAS que as pretas capturaram
   const historico = motorJogo?.engine?.historico || [];
 
   for (const lance of historico) {
     if (!lance.captured) continue;
-    const corCapturada = lance.color === 'w' ? 'b' : 'w'; // cor da peça que foi capturada
+    // Registros antigos (de estado restaurado) podem não ter `color`:
+    // nesse caso a cor de quem jogou está no FEN anterior ao lance.
+    const corLance = lance.color || (lance.fenAntes?.split(' ')[1]) || 'w';
+    const corCapturada = corLance === 'w' ? 'b' : 'w';
     const simbolo = PECAS_UNICODE[corCapturada]?.[lance.captured];
     if (!simbolo) continue;
-    if (corCapturada === 'w') brancasCapturadas.push(simbolo);
-    else pretasCapturadas.push(simbolo);
+    if (corLance === 'w') capturadasPelasBrancas.push(simbolo);
+    else capturadasPelasPretas.push(simbolo);
   }
 
-  const minhaEl = $('my-captured');
-  const oppEl = $('opp-captured');
+  const rotulo = t('capturadasLabel');
+  const minhaEl = $('my-captured'); // barra de baixo (brancas)
+  const oppEl = $('opp-captured'); // barra de cima (pretas)
 
-  if (modoAtual === 'local') {
-    // PvP Local: my-bar (baixo) = brancas, opp-bar (topo) = pretas.
-    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
-    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2');
-    const rotuloBrancas = t('brancas');
-    const rotuloPretas = t('pretas');
-
-    // A barra de baixo (brancas) mostra as peças PRETAS que ela capturou.
-    if (minhaEl) minhaEl.textContent = `${nomeBrancas} (${rotuloPretas} capturadas: ${pretasCapturadas.join(' ') || '—'})`;
-    // A barra de cima (pretas) mostra as peças BRANCAS que ela capturou.
-    if (oppEl) oppEl.textContent = `${nomePretas} (${rotuloBrancas} capturadas: ${brancasCapturadas.join(' ') || '—'})`;
-  } else {
-    const rotulo = t('capturadasLabel');
-    const minhaCor = modoAtual === 'solo'
-      ? motorJogo?.corHumano
-      : modoAtual === 'remoto'
-        ? (motorJogo?.minhaCor || 'w')
-        : 'w';
-
-    const minhas = [];
-    const doAdversario = [];
-    for (const lance of historico) {
-      if (!lance.captured) continue;
-      const corCapturada = lance.color === 'w' ? 'b' : 'w';
-      const simbolo = PECAS_UNICODE[corCapturada]?.[lance.captured];
-      if (!simbolo) continue;
-      if (lance.color === minhaCor) minhas.push(simbolo);
-      else doAdversario.push(simbolo);
-    }
-    if (minhaEl) minhaEl.textContent = `${rotulo} ${minhas.join(' ') || '—'}`;
-    if (oppEl) oppEl.textContent = `${rotulo} ${doAdversario.join(' ') || '—'}`;
-  }
+  if (minhaEl) minhaEl.textContent = `${rotulo} ${capturadasPelasBrancas.join(' ') || '—'}`;
+  if (oppEl) oppEl.textContent = `${rotulo} ${capturadasPelasPretas.join(' ') || '—'}`;
 }
 
 function atualizarJogadores() {

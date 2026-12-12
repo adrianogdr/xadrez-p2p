@@ -36,7 +36,20 @@ export class ChessEngine {
 
   // Tentar fazer um lance
   tentarLance(origem, destino, promocao = 'q') {
-    const lance = this.chess.move({ from: origem, to: destino, promotion: promocao })
+    // O chess.js LANÇA EXCEÇÃO em lance ilegal (não devolve null). Aqui a
+    // exceção vira `null`, que é o contrato esperado por todos os modos:
+    //   • UI mostra que a jogada foi recusada;
+    //   • a IA não deixa `iaPensando` preso quando recebe um UCI inválido;
+    //   • o remoto não derruba a partida com um estado dessincronizado.
+    const fenAntes = this.chess.fen()
+    const cor = this.chess.turn()
+
+    let lance = null
+    try {
+      lance = this.chess.move({ from: origem, to: destino, promotion: promocao })
+    } catch {
+      return null
+    }
     if (!lance) return null
 
     const registro = {
@@ -44,22 +57,15 @@ export class ChessEngine {
       uci: `${origem}${destino}${lance.promotion ? lance.promotion : ''}`,
       from: origem,
       to: destino,
+      // Cor de quem jogou. É o campo usado para separar as capturas de
+      // brancas e pretas nas barras dos jogadores.
+      color: lance.color || cor,
+      piece: lance.piece || null,
       promotion: lance.promotion || null,
       captured: lance.captured || null,
       flags: lance.flags,
-      fenAntes: this.chess.fen(), // será atualizado depois
+      fenAntes,
       fenDepois: this.chess.fen()
-    }
-    // fenAntes precisa ser o estado ANTES do lance
-    // Como chess.js já atualizou, pegamos do histórico
-    const idx = this.chess.history().length - 1
-    if (idx > 0) {
-      // Reconstruir FEN anterior: desfazer, pegar, refazer
-      const temp = new Chess(this.fen)
-      temp.undo()
-      registro.fenAntes = temp.fen()
-    } else {
-      registro.fenAntes = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
     }
 
     this.historico.push(registro)
