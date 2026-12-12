@@ -43,6 +43,9 @@ let moduloBoard3D = null;
 let sorteioInicioFeito = false; // controla o sorteio de quem começa (1x por partida)
 let ultimoToastTurno = null; // turno do último aviso passageiro no tabuleiro
 let timerToastTurno = null; // timer do aviso passageiro
+// Respiro antes do "Sua vez" aparecer, no modo solo: depois de a CPU mover,
+// a peça dela chega ao destino (550ms) e a mensagem só vem após esta pausa.
+const ESPERA_MENSAGEM_MINHA_VEZ = 3000;
 
 // Posição inicial do xadrez + turno (permite sortear qual cor começa)
 const FEN_INICIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
@@ -846,12 +849,31 @@ function atualizarStatus(estado = null) {
     ultimoToastTurno = null
   } else if (textoBase && engine.turno !== ultimoToastTurno) {
     ultimoToastTurno = engine.turno
-    mostrarAvisoTurno(textoBase)
+    mostrarAvisoTurno(textoBase, esperaExtraDoAviso(engine))
   }
 }
 
+/**
+ * Pausa EXTRA antes do aviso aparecer, além da animação da peça (550ms).
+ *
+ * Só no modo solo e só quando a vez voltou para você depois de a CPU mover:
+ * a intenção é um respiro de 3s entre a peça dela chegar ao destino e o
+ * "Sua vez" aparecer. No início da partida (histórico vazio) e quando é a vez
+ * da CPU, não há pausa extra — aí a mensagem vem logo após a animação.
+ */
+function esperaExtraDoAviso(engine) {
+  if (modoAtual !== 'solo') return 0;
+  if (!motorJogo?.corHumano) return 0;
+  if (engine.turno !== motorJogo.corHumano) return 0;
+  if (!engine.historico?.length) return 0;
+  return ESPERA_MENSAGEM_MINHA_VEZ;
+}
+
 // Mostra por ~1s, sobreposto ao tabuleiro, de quem é a vez.
-function mostrarAvisoTurno(texto) {
+// Mostra por ~1s, sobreposto ao tabuleiro, de quem é a vez.
+// `extra` é a pausa adicional depois da animação da peça (ver
+// esperaExtraDoAviso): usada para o respiro antes do "Sua vez" no modo solo.
+function mostrarAvisoTurno(texto, extra = 0) {
   const toast = $('turn-toast');
   const el = $('turn-toast-text');
   if (!toast || !el) return;
@@ -866,10 +888,13 @@ function mostrarAvisoTurno(texto) {
   // (mesma duração do movimento nos renderizadores: 550ms).
   const DURACAO_MOVIMENTO = 550;
   clearTimeout(timerToastTurno);
+  // Com pausa extra, o aviso anterior sai da tela na hora: ninguém deve ficar
+  // lendo "Vez do computador" durante os 3s em que ela já acabou de mover.
+  if (extra > 0) toast.classList.remove('is-visible');
   timerToastTurno = setTimeout(() => {
     toast.classList.add('is-visible');
     timerToastTurno = setTimeout(() => toast.classList.remove('is-visible'), 1100);
-  }, DURACAO_MOVIMENTO);
+  }, DURACAO_MOVIMENTO + extra);
 }
 
 function atualizarHistorico() {
