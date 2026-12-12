@@ -2,6 +2,20 @@
 import { ChessEngine } from '../core/chess-engine.js'
 import { NIVEIS_IA } from '../config.js'
 
+// Tempo de "respirar" entre a sua jogada e a resposta da CPU.
+//
+// A peça leva 550ms para chegar ao destino (DURACAO_MOVIMENTO no main.js) e o
+// aviso "Vez do computador" só aparece depois disso, ficando ~1,1s na tela.
+// Com 250ms a CPU disparava o lance ANTES de o aviso terminar, então as duas
+// mensagens praticamente se sobrepunham e a partida corria em velocidade de
+// máquina.
+//
+// 1,5s deixa o aviso completo na tela e cria uma pausa antes da resposta.
+// O tempo que o Stockfish gasta pensando (movetime, por nível) vem DEPOIS
+// disso, então a sensação total fica: seu lance → 0,55s → "Vez do computador"
+// (~2s na tela) → lance da CPU → "Sua vez".
+const ESPERA_IA_MS = 1500
+
 export class ModoSolo {
   constructor(opcoes) {
     this.engine = new ChessEngine()
@@ -138,7 +152,7 @@ export class ModoSolo {
 
     // IA responde
     if (!this.engine.fimDeJogo) {
-      setTimeout(() => this._lanceIA(), 250)
+      setTimeout(() => this._lanceIA(), ESPERA_IA_MS)
     }
     return true
   }
