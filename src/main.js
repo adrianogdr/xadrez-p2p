@@ -737,6 +737,14 @@ function ligarMotorJogo() {
 
   motorJogo.on('onLanceFeito', (lance, estado) => {
     if (!tabuleiro || !motorJogo) return;
+
+    // Se um estado mais novo já chegou (ex.: o adversário respondeu antes de
+    // este callback rodar), não redesenha um lance antigo por cima.
+    if (estado?.fen && motorJogo.engine?.fen && estado.fen !== motorJogo.engine.fen) {
+      registrarLog('estado', `Lance local ${lance?.san || ''} não redesenhado: já existe estado mais novo.`);
+      return;
+    }
+
     tabuleiro.engine = motorJogo.engine;
     if (lance) tabuleiro.aoLanceFeito(lance, estado?.fen);
     else {
