@@ -229,6 +229,16 @@ async function init() {
   carregarRegistro();
   registrarLog('sistema', 'Aplicação iniciada.');
 
+  // Captura erros não tratados no Registro (ajuda a diagnosticar travamentos
+  // silenciosos, por exemplo durante um lance).
+  window.addEventListener('error', (evento) => {
+    registrarLog('erro', `JS: ${evento.message || 'erro desconhecido'}`);
+  });
+  window.addEventListener('unhandledrejection', (evento) => {
+    const motivo = evento.reason;
+    registrarLog('erro', `Promise: ${motivo?.message || motivo || 'rejeição sem detalhe'}`);
+  });
+
   themeManager.subscribe(() => {
     tabuleiro?.atualizarTema?.();
     tabuleiroTutorial?.atualizarTema?.();
