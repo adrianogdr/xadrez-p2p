@@ -648,6 +648,26 @@ export class BoardRenderer {
     this.casaSelecionada = null
     this.lancesLegais = []
     this.renderizar()
+    this.#animarMovimento(lance)
+  }
+
+  // Desliza a peça que acabou de se mover da origem ao destino, em vez de
+  // simplesmente "teleportar" para a posição final.
+  #animarMovimento(lance) {
+    if (!lance) return
+    const el = this.grupoPecas.querySelector(`[data-casa="${lance.to}"]`)
+    if (!el) return
+    const de = this.coordenadasSVG(lance.from)
+    const para = this.coordenadasSVG(lance.to)
+    // Começa na origem (sem transição), depois aplica transição e vai ao destino.
+    el.style.transition = 'none'
+    el.style.transform = `translate(${de.x}px, ${de.y}px)`
+    // Força reflow para o navegador registrar o estado inicial.
+    void el.getBoundingClientRect()
+    el.style.transition = 'transform 550ms cubic-bezier(.25,.8,.25,1)'
+    requestAnimationFrame(() => {
+      el.style.transform = `translate(${para.x}px, ${para.y}px)`
+    })
   }
 
   // Definir orientação do tabuleiro

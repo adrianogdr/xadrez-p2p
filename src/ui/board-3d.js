@@ -806,6 +806,28 @@ export class Board3D {
     this.casaSelecionada = null
     this.lancesLegais = []
     this.renderizar()
+    this.#animarMovimento(lance)
+  }
+
+  // Desliza a peça que acabou de se mover da origem ao destino.
+  #animarMovimento(lance) {
+    if (!lance) return
+    const grupo = this.pecasPorCasa?.get(lance.to)
+    if (!grupo) return
+    const de = this.#posicaoDaCasa(lance.from)
+    const para = this.#posicaoDaCasa(lance.to)
+    const inicio = performance.now()
+    const duracao = 550
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - inicio) / duracao)
+      // ease in/out (suavização)
+      const k = t * t * (3 - 2 * t)
+      grupo.position.x = de.x + (para.x - de.x) * k
+      grupo.position.z = de.z + (para.z - de.z) * k
+      this.#desenhar()
+      if (t < 1) requestAnimationFrame(tick)
+    }
+    tick()
   }
 
   setOrientacao(cor) {

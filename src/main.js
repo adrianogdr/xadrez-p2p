@@ -831,9 +831,14 @@ function mostrarAvisoTurno(texto) {
   const banner = $('turn-banner');
   const classe = classes.find((c) => banner?.classList.contains(c));
   if (classe) toast.classList.add(classe);
-  toast.classList.add('is-visible');
+  // A mensagem só aparece DEPOIS da animação da peça chegar ao destino
+  // (mesma duração do movimento nos renderizadores: 550ms).
+  const DURACAO_MOVIMENTO = 550;
   clearTimeout(timerToastTurno);
-  timerToastTurno = setTimeout(() => toast.classList.remove('is-visible'), 1100);
+  timerToastTurno = setTimeout(() => {
+    toast.classList.add('is-visible');
+    timerToastTurno = setTimeout(() => toast.classList.remove('is-visible'), 1100);
+  }, DURACAO_MOVIMENTO);
 }
 
 function atualizarHistorico() {
