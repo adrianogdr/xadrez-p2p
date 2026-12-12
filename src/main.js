@@ -546,8 +546,9 @@ function ligarMotorJogo() {
 
   if (motorJogo instanceof ModoSolo) {
     motorJogo.on('onIaComecou', () => {
+      // Indicador de "IA pensando" desativado: a IA age sem mostrar o painel.
       const painel = $('ia-panel');
-      if (painel) painel.hidden = false;
+      if (painel) painel.hidden = true;
       const barra = $('ia-bar');
       if (barra) barra.style.width = '0%';
       const detalhe = $('ia-detail');
