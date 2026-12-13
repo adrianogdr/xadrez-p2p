@@ -100,8 +100,9 @@ export class Board3D {
     // Raio da esfera que envolve o tabuleiro + moldura + peças + margem.
     this.raioEnquadramento = 6.9
     // Alvo e direção base da câmera (dependem da orientação).
-    this.alvoCamera = new Vector3(0, -0.4, 0.3)
-    this.dirCamera = new Vector3(0, 15, 10.5).sub(this.alvoCamera).normalize()
+    this.alvoCamera = new Vector3()
+    this.dirCamera = new Vector3()
+    this.#definirCameraBase()
     this.camera.position.copy(this.alvoCamera).add(this.dirCamera.clone().multiplyScalar(18))
     this.camera.lookAt(this.alvoCamera)
 
@@ -306,12 +307,14 @@ export class Board3D {
   }
 
   #posicaoDaCasa(casa) {
+    // Coordenadas do MUNDO 3D são fixas (a1 no lado +Z, a8 no lado -Z).
+    // Quem inverte a perspectiva é só a câmera em setOrientacao(): espelhar
+    // as malhas E a câmera ao mesmo tempo anulava a inversão e as brancas
+    // continuavam aparecendo embaixo para quem joga de pretas.
     const { x, y } = casaParaIndices(casa)
-    const coluna = this.orientacao === 'w' ? x : 7 - x
-    const linha = this.orientacao === 'w' ? y : 7 - y
     return {
-      x: -3.5 + coluna,
-      z: -3.5 + linha
+      x: -3.5 + x,
+      z: -3.5 + y
     }
   }
 
@@ -351,22 +354,28 @@ export class Board3D {
     for (const malha of this.grupoCoordenadas.children) malha.material?.dispose()
     this.grupoCoordenadas.clear()
 
+    // Posições e textos são FIXOS no mundo (o tabuleiro é o mesmo objeto).
+    // Quando a câmera passa para o lado das pretas, cada rótulo ganha uma
+    // rotação de 180° no próprio plano para continuar legível — assim a
+    // borda de baixo lê h..a e as fileiras 8..1, como num tabuleiro real
+    // visto de lados opostos.
+    const invertido = this.orientacao === 'b'
     for (let i = 0; i < 8; i++) {
-      const coluna = this.orientacao === 'w' ? i : 7 - i
-      const x = -3.5 + coluna
+      const x = -3.5 + i
       for (const z of [-4.235, 4.235]) {
         const label = this.#criarLabel(ARQUIVOS[i])
         label.position.set(x, 0.145, z)
+        if (invertido) label.rotation.z = Math.PI
         this.grupoCoordenadas.add(label)
       }
 
-      // A fileira da câmera (z positivo) é a fileira 1 nas brancas e a 8 nas pretas.
-      const linha = this.orientacao === 'w' ? i : 7 - i
-      const rank = this.orientacao === 'w' ? 8 - linha : linha + 1
-      const z = -3.5 + linha
+      // Fileira 8 no fundo do mundo (z negativo), fileira 1 na frente.
+      const z = -3.5 + i
+      const rank = 8 - i
       for (const xLado of [-4.235, 4.235]) {
         const label = this.#criarLabel(String(rank))
         label.position.set(xLado, 0.145, z)
+        if (invertido) label.rotation.z = Math.PI
         this.grupoCoordenadas.add(label)
       }
     }
@@ -845,25 +854,20 @@ export class Board3D {
     tick()
   }
 
+  // Posiciona a câmera do lado de quem está jogando. Como o tabuleiro é um
+  // objeto 3D fixo, quem gira é o observador: brancas olham do lado +Z,
+  // pretas do lado -Z (visão de 180° em torno do eixo vertical).
+  #definirCameraBase() {
+    const lado = this.orientacao === 'w' ? 1 : -1
+    this.alvoCamera.set(0, -0.4, 0.3 * lado)
+    this.dirCamera.set(0, 15, 10.5 * lado).sub(this.alvoCamera).normalize()
+  }
+
   setOrientacao(cor) {
     this.orientacao = cor === 'b' ? 'b' : 'w'
-    // As casas são malhas fixas: precisam acompanhar a nova orientação,
-    // senão o clique passa a apontar para a casa errada.
-    for (const malha of this.casas) {
-      const pos = this.#posicaoDaCasa(malha.userData.casa)
-      malha.position.x = pos.x
-      malha.position.z = pos.z
-    }
-    // Reposiciona a câmera para manter a perspectiva do jogador
-    // Brancas: câmera no lado +Z olhando para o centro
-    // Pretas: câmera no lado -Z olhando para o centro (rotação 180°)
-    if (this.orientacao === 'w') {
-      this.alvoCamera.set(0, -0.4, 0.3)
-      this.dirCamera.set(0, 15, 10.5).sub(this.alvoCamera).normalize()
-    } else {
-      this.alvoCamera.set(0, -0.4, -0.3)
-      this.dirCamera.set(0, 15, -10.5).sub(this.alvoCamera).normalize()
-    }
+    // As malhas do tabuleiro ficam nas posições fixas do mundo; a inversão é
+    // feita pela câmera (brancas olham do lado +Z, pretas do lado -Z).
+    this.#definirCameraBase()
     this.#enquadrarTabuleiro()
     this.#criarCoordenadas()
     this.renderizar()
