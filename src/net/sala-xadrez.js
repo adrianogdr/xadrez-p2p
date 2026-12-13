@@ -9,6 +9,10 @@ const PERFIL_INICIAL = Object.freeze({
   pronto: false
 })
 
+// Medição de latência: um ping a cada 5 s, respondido na hora pelo outro lado.
+const INTERVALO_PING_MS = 5000
+const MAX_PINGS_PENDENTES = 6
+
 export class SalaXadrez extends EventTarget {
   constructor({ codigo, nome, souCriador = false, corPreferida = 'w' }) {
     super()
@@ -24,6 +28,11 @@ export class SalaXadrez extends EventTarget {
     this.estadoJogo = null // estado sincronizado do tabuleiro
     this.comando = null // ações: lance, empate, desistir, rematch
     this.salaInfo = null // info da sala: dono, limite, corAtribuida
+    this.ping = null // ação de ping/pong para medir a latência real
+    this.latencia = null // último RTT medido em ms
+    this.pingSeq = 0
+    this.pingsPendentes = new Map()
+    this.pingTimer = null
 
     this.saindo = false
     this.timers = new Set()
@@ -100,6 +109,7 @@ export class SalaXadrez extends EventTarget {
     this.estadoJogo = this.room.makeState('jogo')
     this.comando = this.room.makeAction('comando')
     this.salaInfo = this.room.makeState('sala', { dono: null, cores: {}, iniciado: false })
+    this.ping = this.room.makeAction('ping')
 
     // Tratamento de erros
     this.room.onError((erro) => this._tratarErro(erro))
@@ -167,9 +177,11 @@ export class SalaXadrez extends EventTarget {
     // Participantes - onUserJoin/onUserLeave para usuários (com replay para late join)
     this.room.onUserJoin(() => {
       this._emitirParticipantes()
+      this._medirPing?.()
       this.#tentarSortearInicio()
     }, { replay: true })
     this.room.onUserLeave(() => {
+      this.latencia = null
       this._emitirParticipantes()
       this._emitir('adversario-saiu')
     })
@@ -181,6 +193,28 @@ export class SalaXadrez extends EventTarget {
       if (context.userId === this.meuId) return
       this._emitir('comando-recebido', { ...data, de: context.userId })
     })
+
+    // Latência real: quem envia guarda a hora local; o outro lado responde na
+    // hora com o mesmo id, e o RTT é calculado com UM relógio só (não depende
+    // de os dois aparelhos estarem sincronizados).
+    this.ping.onMessage((dados, contexto) => {
+      if (!dados) return
+      if (dados.tipo === 'ping') {
+        this.ping
+          .send({ tipo: 'pong', id: dados.id }, { target: contexto.peerId })
+          .catch(() => { /* conexão caiu: ignora */ })
+        return
+      }
+      if (dados.tipo !== 'pong') return
+      const enviadoEm = this.pingsPendentes.get(dados.id)
+      if (enviadoEm === undefined) return
+      this.pingsPendentes.delete(dados.id)
+      const ms = Math.round(performance.now() - enviadoEm)
+      if (!Number.isFinite(ms) || ms < 0 || ms > 60000) return
+      this.latencia = ms
+      this._emitir('latencia', ms)
+    })
+    this._iniciarPing()
 
     // Streams de vídeo não usadas
     this.room.onPeerStream(() => {}, { replay: true })
@@ -286,6 +320,28 @@ export class SalaXadrez extends EventTarget {
 
   // === Utilitários ===
 
+  _iniciarPing() {
+    if (this.pingTimer) return
+    const medir = () => {
+      if (this.saindo || !this.room || !this.ping) return
+      const peers = Object.keys(this.room.getPeers?.() || {})
+      if (!peers.length) return
+      const id = ++this.pingSeq
+      this.pingsPendentes.set(id, performance.now())
+      // Se algum pong se perder, não deixa pendências acumularem.
+      if (this.pingsPendentes.size > MAX_PINGS_PENDENTES) {
+        const maisAntigo = this.pingsPendentes.keys().next().value
+        this.pingsPendentes.delete(maisAntigo)
+      }
+      this.ping.send({ tipo: 'ping', id }, { target: peers }).catch(() => {
+        this.pingsPendentes.delete(id)
+      })
+    }
+    medir()
+    this._medirPing = medir
+    this.pingTimer = setInterval(medir, INTERVALO_PING_MS)
+  }
+
   _emitir(tipo, detalhe) {
     this.dispatchEvent(new CustomEvent(tipo, { detail: detalhe }))
   }
@@ -326,6 +382,12 @@ export class SalaXadrez extends EventTarget {
 
     for (const id of this.timers) clearTimeout(id)
     this.timers.clear()
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer)
+      this.pingTimer = null
+    }
+    this.pingsPendentes.clear()
+    this.latencia = null
 
     const room = this.room
     this.room = null

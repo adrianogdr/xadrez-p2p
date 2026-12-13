@@ -54,17 +54,17 @@ export const translations = {
     // ---------- Modos ----------
     soloTitle: 'Solo vs IA',
     soloDesc: 'Stockfish no navegador com 20 níveis de dificuldade.',
-    localTitle: 'PvP Local',
+    localTitle: 'Jogo local',
     localDesc: 'Dois jogadores alternando lances no mesmo tabuleiro (hotseat).',
-    remoteTitle: 'PvP Remoto',
+    remoteTitle: 'Jogo online',
     remoteDesc: 'WebRTC P2P — link de convite e chat direto, sem servidor.',
     badgeOffline: 'Offline',
     badgeOnline: 'Online P2P',
 
     // ---------- Configuração ----------
     cfgSolo: 'Configurar Partida Solo',
-    cfgLocal: 'PvP Local (Hotseat)',
-    cfgRemote: 'PvP Remoto — WebRTC P2P',
+    cfgLocal: 'Jogo local (Hotseat)',
+    cfgRemote: 'Jogo online — WebRTC P2P',
     cfgLocalDesc: 'Vocês alternam lances no mesmo tabuleiro. Clique para começar.',
     playWhite: 'Jogar com as peças brancas',
     startSolo: 'Iniciar Partida',
@@ -107,7 +107,7 @@ export const translations = {
     leaveBtn: 'Sair',
     desfazer: 'Desfazer',
     nadaParaDesfazer: 'Não há jogada sua para desfazer.',
-    latencyLabel: 'P2P',
+    latencyLabel: 'Ping',
     iaPensando: 'IA pensando...',
     profundidade: 'Prof. {depth} · Aval. {score}',
 
@@ -322,17 +322,17 @@ export const translations = {
     // ---------- Modes ----------
     soloTitle: 'Solo vs AI',
     soloDesc: 'In-browser Stockfish with 20 difficulty levels.',
-    localTitle: 'Local PvP',
+    localTitle: 'Local game',
     localDesc: 'Two players taking turns on the same board (hotseat).',
-    remoteTitle: 'Remote PvP',
+    remoteTitle: 'Online game',
     remoteDesc: 'WebRTC P2P — invite link and direct chat, serverless.',
     badgeOffline: 'Offline',
     badgeOnline: 'Online P2P',
 
     // ---------- Configuration ----------
     cfgSolo: 'Configure Solo Match',
-    cfgLocal: 'Local PvP (Hotseat)',
-    cfgRemote: 'Remote PvP — WebRTC P2P',
+    cfgLocal: 'Local game (Hotseat)',
+    cfgRemote: 'Online game — WebRTC P2P',
     cfgLocalDesc: 'Take turns on the same board. Click below to begin.',
     playWhite: 'Play as White',
     startSolo: 'Start Match',
@@ -373,7 +373,7 @@ export const translations = {
     leaveBtn: 'Leave',
     desfazer: 'Undo',
     nadaParaDesfazer: 'There is no move of yours to undo.',
-    latencyLabel: 'P2P',
+    latencyLabel: 'Ping',
     iaPensando: 'AI thinking...',
     profundidade: 'Depth {depth} · Eval {score}',
 

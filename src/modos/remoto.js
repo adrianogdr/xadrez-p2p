@@ -1,4 +1,4 @@
-// Modo PvP Remoto (WebRTC P2P via Trystero)
+// Modo Jogo online (WebRTC P2P via Trystero)
 import { SalaXadrez } from '../net/sala-xadrez.js'
 import { ChessEngine } from '../core/chess-engine.js'
 
@@ -12,6 +12,7 @@ export class ModoRemoto {
     this.engine = new ChessEngine()
     this.minhaCor = null
     this.adversario = null
+    this.latencia = null
     this.callbacks = {}
     this.pedidoEmpatePendente = false
     this.pedidoRematchPendente = false
@@ -83,7 +84,15 @@ export class ModoRemoto {
     })
 
     this.sala.addEventListener('adversario-saiu', () => {
+      this.latencia = null
+      this.callbacks.onLatencia?.(null)
       this.callbacks.onAdversarioSaiu?.()
+    })
+
+    // Latência real (ping/pong) medida pela sala.
+    this.sala.addEventListener('latencia', (e) => {
+      this.latencia = e.detail
+      this.callbacks.onLatencia?.(e.detail)
     })
 
     this.sala.addEventListener('falha-conexao', (e) => {

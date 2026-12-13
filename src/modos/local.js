@@ -1,4 +1,4 @@
-// Modo PvP Local (Hotseat - dois jogadores no mesmo computador)
+// Modo Jogo local (Hotseat - dois jogadores no mesmo computador)
 import { ChessEngine } from '../core/chess-engine.js'
 
 export class ModoLocal {

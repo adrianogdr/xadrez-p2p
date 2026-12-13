@@ -928,6 +928,9 @@ function ligarMotorJogo() {
       atualizarJogadores();
     });
 
+    // Ping real entre os dois navegadores (ida e volta), atualizado a cada 5s.
+    motorJogo.on('onLatencia', (ms) => atualizarLatenciaUI(ms));
+
     // Sorteio de quem começa: mostra overlay 2s, revela e inicia com a
     // cor sorteada a mover primeiro.
     motorJogo.on('onComecaDefinido', (corComeca) => {
@@ -1439,13 +1442,28 @@ function aplicarCoresTurno() {
   if (classeAtiva) banner?.classList.add(classeAtiva);
 }
 
+// Latência real entre os dois jogadores do modo online. Até o primeiro pong
+// chegar, mostra "— ms"; fora do modo online o indicador fica oculto.
+function atualizarLatenciaUI(ms = motorJogo?.latencia) {
+  const elemento = $('latency');
+  if (!elemento) return;
+  if (modoAtual !== 'remoto') {
+    elemento.hidden = true;
+    return;
+  }
+  elemento.hidden = false;
+  const valor = Number(ms);
+  elemento.textContent = Number.isFinite(valor)
+    ? `${t('latencyLabel')} · ${Math.round(valor)} ms`
+    : `${t('latencyLabel')} · — ms`;
+}
+
 function configurarPainelLateral() {
   const remoto = modoAtual === 'remoto';
   const painelChat = $('chat-panel');
-  const latencia = $('latency');
   const botaoCompartilhar = $('btn-share-game');
   if (painelChat) painelChat.hidden = !remoto;
-  if (latencia) latencia.hidden = !remoto;
+  atualizarLatenciaUI();
   if (botaoCompartilhar) botaoCompartilhar.hidden = !remoto;
 
   // "Desfazer" só no modo solo (contra a CPU): nos outros modos não existe
@@ -1623,7 +1641,7 @@ function restaurarNome() {
     const input = $(id)
     if (input && !input.value) input.value = nome
   }
-  // Nomes do PvP Local
+  // Nomes do Jogo local
   const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas')
   const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas')
   const inputBrancas = $('local-name-white')

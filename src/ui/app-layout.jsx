@@ -164,7 +164,7 @@ export class AppLayout {
         ${this.renderShareModal()}
         ${this.renderConfirmModal()}
 
-        <!-- Overlay: sorteio de quem começa (PvP Remoto) -->
+        <!-- Overlay: sorteio de quem começa (Jogo online) -->
         <div class="sorteio-overlay" id="sorteio-overlay" hidden role="dialog" aria-modal="true" aria-live="assertive">
           <div class="sorteio-card">
             <div class="sorteio-dice" id="sorteio-dice">${icon('casino')}</div>
@@ -230,7 +230,7 @@ export class AppLayout {
                 <span class="badge" data-i18n="badgeOffline">Offline</span>
               </span>
               <span class="mode-body">
-                <span class="mode-title" data-i18n="localTitle">PvP Local</span>
+                <span class="mode-title" data-i18n="localTitle">Jogo local</span>
                 <span class="mode-desc" data-i18n="localDesc">Dois jogadores alternando lances no mesmo tabuleiro (hotseat).</span>
               </span>
             </button>
@@ -241,7 +241,7 @@ export class AppLayout {
                 <span class="badge" data-i18n="badgeOnline">Online P2P</span>
               </span>
               <span class="mode-body">
-                <span class="mode-title" data-i18n="remoteTitle">PvP Remoto</span>
+                <span class="mode-title" data-i18n="remoteTitle">Jogo online</span>
                 <span class="mode-desc" data-i18n="remoteDesc">WebRTC P2P — link de convite e chat direto, sem servidor.</span>
               </span>
             </button>
@@ -319,7 +319,7 @@ export class AppLayout {
               <div class="panel-head">
                 <span class="panel-title" data-i18n="historyTitle">Lances</span>
                 <span class="panel-head-right">
-                  <span class="panel-meta" id="latency">P2P · 0 ms</span>
+                  <span class="panel-meta" id="latency">Ping · — ms</span>
                   <button type="button" class="panel-toggle" aria-expanded="true" aria-label="Minimizar/expandir" data-i18n-aria="minimizar">
                     ${icon('expand_less')}
                   </button>
@@ -489,13 +489,13 @@ export class AppLayout {
             ${icon('arrow_back')}
             <span data-i18n="back">Voltar</span>
           </button>
-          <span class="view-bar-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
+          <span class="view-bar-title" data-i18n="cfgLocal">Jogo local (Hotseat)</span>
         </div>
 
         <div class="config-layout">
           <div class="config-card">
             <div class="cfg-head">
-              <span class="cfg-title" data-i18n="cfgLocal">PvP Local (Hotseat)</span>
+              <span class="cfg-title" data-i18n="cfgLocal">Jogo local (Hotseat)</span>
             </div>
             <p class="cfg-text" data-i18n="cfgLocalDesc">Vocês alternam lances no mesmo tabuleiro. Defina os nomes e clique para começar.</p>
             <div class="cfg-grid">
@@ -519,13 +519,13 @@ export class AppLayout {
             ${icon('arrow_back')}
             <span data-i18n="back">Voltar</span>
           </button>
-          <span class="view-bar-title" data-i18n="cfgRemote">PvP Remoto — WebRTC P2P</span>
+          <span class="view-bar-title" data-i18n="cfgRemote">Jogo online — WebRTC P2P</span>
         </div>
 
         <div class="config-layout">
           <div class="config-card">
             <div class="cfg-head">
-              <span class="cfg-title" data-i18n="cfgRemote">PvP Remoto — WebRTC P2P</span>
+              <span class="cfg-title" data-i18n="cfgRemote">Jogo online — WebRTC P2P</span>
             </div>
             <div class="cfg-grid">
               <input type="text" id="remote-name-config" class="input" data-i18n-placeholder="seuNome" placeholder="Seu nome" autocomplete="nickname">
