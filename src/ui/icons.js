@@ -128,6 +128,10 @@ const ICONES = {
 
   expand_less: `<path d="m6 14 6-6 6 6" />`,
   expand_more: `<path d="m6 10 6 6 6-6" />`,
+
+  flip: `
+    <path d="M7 20V5M7 5 4 8M7 5l3 3" />
+    <path d="M17 4v15M17 19l-3-3M17 19l3-3" />`,
 };
 
 export function icon(nome, classe = '') {

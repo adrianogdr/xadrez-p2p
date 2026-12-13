@@ -171,13 +171,19 @@ export class BoardRenderer {
 
   #desenharCasas() {
     this.grupoCasas.innerHTML = ''
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
-        const casa = indicesParaCasa(x, y)
-        const cor = corDaCasa(x, y)
+    // A casa é desenhada na posição VISUAL (linha/coluna da tela) e recebe
+    // como `data-casa` a coordenada LÓGICA real. É isso que faz o clique e o
+    // arraste continuarem corretos quando o tabuleiro é invertido: o estado
+    // (FEN/matriz) nunca muda, só o lugar onde cada casa aparece.
+    for (let linhaVisual = 0; linhaVisual < 8; linhaVisual++) {
+      for (let colunaVisual = 0; colunaVisual < 8; colunaVisual++) {
+        const colunaLogica = this.orientacao === 'w' ? colunaVisual : 7 - colunaVisual
+        const linhaLogica = this.orientacao === 'w' ? linhaVisual : 7 - linhaVisual
+        const casa = indicesParaCasa(colunaLogica, linhaLogica)
+        const cor = corDaCasa(colunaLogica, linhaLogica)
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-        rect.setAttribute('x', this.margem + x * this.tamanhoCasa)
-        rect.setAttribute('y', this.margem + y * this.tamanhoCasa)
+        rect.setAttribute('x', this.margem + colunaVisual * this.tamanhoCasa)
+        rect.setAttribute('y', this.margem + linhaVisual * this.tamanhoCasa)
         rect.setAttribute('width', this.tamanhoCasa)
         rect.setAttribute('height', this.tamanhoCasa)
         rect.setAttribute('fill', `url(#grad-${cor}-${this.uid})`)
@@ -687,7 +693,10 @@ export class BoardRenderer {
 
   // Definir orientação do tabuleiro
   setOrientacao(cor) {
-    this.orientacao = cor
+    this.orientacao = cor === 'b' ? 'b' : 'w'
+    // As casas precisam ser redesenhadas junto: cada rect carrega o
+    // `data-casa` lógico na posição visual espelhada.
+    this.#desenharCasas()
     this.#desenharCoordenadas()
     this.renderizar()
   }

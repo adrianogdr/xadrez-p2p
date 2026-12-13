@@ -45,6 +45,10 @@ let ultimoToastTurno = null; // turno do último aviso passageiro no tabuleiro
 let timerToastTurno = null; // timer do aviso passageiro
 let assinaturaParticipantes = ''; // nomes dos jogadores da sala (para log)
 let textoFimDeJogo = ''; // motivo detalhado exibido no card de fim de jogo
+// Orientação visual do tabuleiro: 'w' = brancas embaixo, 'b' = pretas embaixo.
+// `null` significa automática (cada jogador vê a própria cor embaixo).
+// Isso é só desenho/clique: o FEN e o estado da partida nunca são invertidos.
+let orientacaoManual = null;
 
 // Registro detalhado da partida (diagnóstico de travamentos/desync).
 const CHAVE_REGISTRO = 'xadrez-p2p:registro';
@@ -219,6 +223,8 @@ async function init() {
   if (btnRestart) btnRestart.addEventListener('click', reiniciarPartida);
   const btnUndo = $('btn-undo');
   if (btnUndo) btnUndo.addEventListener('click', desfazerJogada);
+  const btnFlip = $('btn-flip-board');
+  if (btnFlip) btnFlip.addEventListener('click', alternarOrientacao);
   criarTabuleiro();
   criarTutorial();
   configurarPix();
@@ -325,7 +331,10 @@ function criarTabuleiro() {
     board.engine = dados.engine;
     board.ultimoLance = dados.ultimoLance;
     board.setFimDeJogo?.(dados.xequeMate, dados.empate);
-    if (board.orientacao !== dados.orientacao) board.setOrientacao?.(dados.orientacao);
+    // Sempre reaplica a orientação: no 3D o construtor monta a câmera no
+    // lado das brancas, e é o setOrientacao que posiciona a câmera do lado
+    // de quem está jogando (pretas embaixo, por exemplo).
+    board.setOrientacao?.(dados.orientacao);
     board.renderizar();
     return board;
   };
@@ -386,7 +395,20 @@ function trocarEstiloTabuleiro(estilo) {
   criarTabuleiro();
 }
 
-function prepararTabuleiro(orientacao = 'w') {
+// Cor que fica embaixo na tela deste jogador. Puro cálculo de VISÃO:
+// o estado do jogo (FEN/histórico) continua único e nunca é espelhado.
+//   • solo:    a sua cor fica embaixo;
+//   • remoto:  a sua cor fica embaixo (cada lado vê a própria perspectiva);
+//   • local:   brancas embaixo por padrão (pode inverter no botão).
+// `orientacaoManual` (botão "Inverter") tem prioridade até a próxima partida.
+function corDaMinhaVisao() {
+  if (orientacaoManual === 'w' || orientacaoManual === 'b') return orientacaoManual;
+  if (modoAtual === 'solo') return motorJogo?.corHumano || 'w';
+  if (modoAtual === 'remoto') return motorJogo?.minhaCor || 'w';
+  return 'w';
+}
+
+function prepararTabuleiro(orientacao = corDaMinhaVisao()) {
   if (!tabuleiro || !motorJogo) return;
   tabuleiro.engine = motorJogo.engine;
   tabuleiro.ultimoLance = null;
@@ -405,6 +427,23 @@ function prepararTabuleiro(orientacao = 'w') {
   $('turn-banner')?.classList.remove('is-fim'); // card de fim volta a ficar oculto
   // Zoom só faz sentido no tabuleiro 3D.
   atualizarBotoesZoom();
+}
+
+// Botão "Inverter": vira apenas a visão do tabuleiro deste jogador.
+function alternarOrientacao() {
+  if (!tabuleiro) return;
+  const atual = tabuleiro.orientacao || 'w';
+  const nova = atual === 'w' ? 'b' : 'w';
+  orientacaoManual = nova;
+  tabuleiro.setOrientacao(nova);
+  // As barras (nomes, capturas e destaque da vez) seguem o lado de baixo.
+  atualizarJogadores();
+  atualizarCapturadas();
+  atualizarStatus();
+  registrarLog(
+    'sistema',
+    `Visão do tabuleiro invertida: ${nova === 'w' ? 'brancas' : 'pretas'} embaixo.`
+  );
 }
 
 // Liga os botões de zoom do menu (uma vez) e mostra/oculta a seção conforme
@@ -557,14 +596,15 @@ async function iniciarSolo() {
 
   modoAtual = 'solo';
   rotuloModoKey = 'soloTitle';
+  orientacaoManual = null; // nova partida: volta à visão automática (sua cor embaixo)
 
   motorJogo = new ModoSolo({ nivel, corHumano });
   ligarMotorJogo();
   configurarPainelLateral();
   layout.setGameModeLabel(t(rotuloModoKey));
   layout.switchView('game');
-  // Tabuleiro em posição fixa (brancas embaixo), igual aos outros modos.
-  prepararTabuleiro('w');
+  // Tabuleiro com a SUA cor embaixo (brancas ou pretas, conforme a escolha).
+  prepararTabuleiro();
 
   atualizarStatus(motorJogo.engine.serializar());
   atualizarJogadores();
@@ -590,13 +630,14 @@ function iniciarLocal() {
 
   modoAtual = 'local';
   rotuloModoKey = 'localTitle';
+  orientacaoManual = null; // hotseat: começa com brancas embaixo (dá para inverter)
 
   motorJogo = new ModoLocal();
   ligarMotorJogo();
   configurarPainelLateral();
   layout.setGameModeLabel(t(rotuloModoKey));
   layout.switchView('game');
-  prepararTabuleiro('w');
+  prepararTabuleiro();
 
   atualizarStatus(motorJogo.engine.serializar());
   atualizarJogadores();
@@ -688,6 +729,7 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
   rotuloModoKey = 'remoteTitle';
   sorteioInicioFeito = false; // permite sortear de novo em cada partida
   assinaturaParticipantes = '';
+  orientacaoManual = null; // cada jogador vê a própria cor embaixo
 
   registrarLog(
     'sala',
@@ -718,17 +760,17 @@ async function conectarRemoto(nome, codigo, souCriador, corPreferida = 'w') {
 
     layout.setRemoteStatus(t('conectado'), 'success');
     layout.switchView('game');
-    // Tabuleiro em posição FIXA (brancas embaixo, pretas em cima) para
-    // host e cliente verem o mesmo layout. A cor escolhida só define de
-    // quem é a vez.
+    // Cada jogador vê a própria cor embaixo. O FEN/estado é o mesmo para os
+    // dois: só a camada visual é espelhada.
     if (souCriador) motorJogo.minhaCor = corPreferida;
     // Se o estado do jogo já chegou durante a conexão (ex.: entrar numa sala
     // com partida em andamento), NÃO recomeça do zero.
     const estadoJaRecebido = Boolean(motorJogo.engine?.historico?.length) || Boolean(motorJogo.engine?.fimDeJogo);
     if (!estadoJaRecebido) {
-      prepararTabuleiro('w');
+      prepararTabuleiro();
     } else {
       tabuleiro.engine = motorJogo.engine;
+      tabuleiro.setOrientacao?.(motorJogo.minhaCor || 'w');
       tabuleiro.renderizar();
       ultimoToastTurno = null;
       registrarLog('sala', `Estado existente recebido ao entrar (${motorJogo.engine.historico?.length || 0} meias-jogadas).`);
@@ -869,9 +911,13 @@ function ligarMotorJogo() {
       if (cor) {
         motorJogo.minhaCor = cor;
         registrarLog('sala', `Sua cor: ${cor === 'w' ? 'brancas' : 'pretas'}.`);
-        // Tabuleiro permanece em posição fixa (brancas embaixo).
-        // A cor só define de quem é a vez.
+        // Cada jogador passa a ver a própria cor embaixo. Se o usuário
+        // inverteu manualmente nesta partida, respeita a escolha.
+        if (orientacaoManual === null && tabuleiro?.orientacao !== cor) {
+          tabuleiro?.setOrientacao?.(cor);
+        }
         atualizarJogadores();
+        atualizarCapturadas();
         atualizarStatus(motorJogo.engine.serializar());
       }
     });
@@ -905,7 +951,8 @@ function ligarMotorJogo() {
         // Inicia o motor com a cor sorteada a mover primeiro.
         const fenInicio = FEN_INICIO + ' ' + corComeca + ' KQkq - 0 1'
         motorJogo?.engine?.carregarFen?.(fenInicio)
-        prepararTabuleiro('w')
+        orientacaoManual = null
+        prepararTabuleiro(corDaMinhaVisao())
         atualizarStatus(motorJogo?.engine?.serializar?.())
         atualizarJogadores()
         setTimeout(() => layout.ocultarSorteio(), 1600)
@@ -999,8 +1046,10 @@ function ligarMotorJogo() {
     motorJogo.on('onRematchAceito', () => {
       if (!motorJogo) return;
       motorJogo.engine = new ChessEngine();
-      prepararTabuleiro(motorJogo.minhaCor || 'w');
+      orientacaoManual = null;
+      prepararTabuleiro(corDaMinhaVisao());
       atualizarStatus(motorJogo.engine.serializar());
+      atualizarJogadores();
       atualizarHistorico();
       atualizarCapturadas();
       registrarLog('sala', 'Revanche iniciada.');
@@ -1180,13 +1229,13 @@ function atualizarStatus(estado = null) {
   if (fim) layout.setStatus(textoFimDeJogo || t('fimDeJogo'));
   else layout.setStatus('');
 
-  // Destaque da barra ativa — em TODOS os modos as barras ficam organizadas
-  // por cor (embaixo = brancas, em cima = pretas), então o destaque segue
-  // a cor da vez, não "você vs adversário".
+  // Destaque da barra ativa: as barras seguem o lado visual do tabuleiro
+  // (embaixo pode ser brancas ou pretas, se a visão estiver invertida).
   const emJogo = !fim;
-  const vezBrancas = engine.turno === 'w';
-  $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vezBrancas));
-  $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && !vezBrancas));
+  const corBaixo = tabuleiro?.orientacao || 'w';
+  const vez = engine.turno;
+  $('my-bar')?.classList.toggle('is-active', Boolean(emJogo && vez === corBaixo));
+  $('opp-bar')?.classList.toggle('is-active', Boolean(emJogo && vez !== corBaixo));
   // (Re)aplica as cores de cada jogador e colore o destaque do turno.
   aplicarCoresTurno();
 
@@ -1298,58 +1347,76 @@ function atualizarCapturadas() {
   }
 
   const rotulo = t('capturadasLabel');
-  const minhaEl = $('my-captured'); // barra de baixo (brancas)
-  const oppEl = $('opp-captured'); // barra de cima (pretas)
+  const minhaEl = $('my-captured'); // barra de baixo
+  const oppEl = $('opp-captured'); // barra de cima
 
-  if (minhaEl) minhaEl.textContent = `${rotulo} ${capturadasPelasBrancas.join(' ') || '—'}`;
-  if (oppEl) oppEl.textContent = `${rotulo} ${capturadasPelasPretas.join(' ') || '—'}`;
+  // O conteúdo segue a cor que está embaixo na tela (o tabuleiro pode estar
+  // invertido, ex.: jogador de pretas vê as pretas embaixo).
+  const corBaixo = tabuleiro?.orientacao || 'w';
+  const corCima = corBaixo === 'w' ? 'b' : 'w';
+  const porCor = { w: capturadasPelasBrancas, b: capturadasPelasPretas };
+  if (minhaEl) minhaEl.textContent = `${rotulo} ${porCor[corBaixo].join(' ') || '—'}`;
+  if (oppEl) oppEl.textContent = `${rotulo} ${porCor[corCima].join(' ') || '—'}`;
 }
 
 function atualizarJogadores() {
   if (!layout) return;
 
-  const rotuloBrancas = t('brancas');
-  const rotuloPretas = t('pretas');
+  const emCor = (cor) => (cor === 'w' ? t('brancas') : t('pretas'));
+  const corBaixo = tabuleiro?.orientacao || 'w';
+  const corCima = corBaixo === 'w' ? 'b' : 'w';
+
+  // Nome de quem joga cada cor, conforme o modo. Depois as barras são
+  // distribuídas pela cor que está embaixo/cima na tela.
+  let nomePorCor = null;
 
   if (modoAtual === 'solo' && motorJogo) {
-    // Barras organizadas por cor (tabuleiro fixo):
-    // baixo = brancas, em cima = pretas — igual aos outros modos.
     const nomeJogador = localStorage.getItem(CHAVE_NOME) || t('voce');
     const ia = `${t('ia')} · ${t('nivelCurto', { nivel: motorJogo.nivelIA })}`;
-    const ehBrancas = motorJogo.corHumano === 'w';
-    const barraBaixo = ehBrancas ? `${nomeJogador} (${rotuloBrancas})` : `${ia} (${rotuloBrancas})`;
-    const barraCima = ehBrancas ? `${ia} (${rotuloPretas})` : `${nomeJogador} (${rotuloPretas})`;
-    layout.setPlayerNames(barraBaixo, barraCima);
+    const corHumano = motorJogo.corHumano || 'w';
+    nomePorCor = {
+      [corHumano]: nomeJogador,
+      [corHumano === 'w' ? 'b' : 'w']: ia
+    };
   } else if (modoAtual === 'local') {
-    // Permite nomes personalizados via localStorage ou usa padrão
-    const nomeBrancas = localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1');
-    const nomePretas = localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2');
-    // my-bar (baixo) = brancas, opp-bar (topo) = pretas
-    layout.setPlayerNames(nomeBrancas + ' (' + rotuloBrancas + ')', nomePretas + ' (' + rotuloPretas + ')');
+    nomePorCor = {
+      w: localStorage.getItem('xadrez-p2p:local-nome-brancas') || t('jogador1'),
+      b: localStorage.getItem('xadrez-p2p:local-nome-pretas') || t('jogador2')
+    };
   } else if (modoAtual === 'remoto' && motorJogo) {
-    // Barras organizadas por cor (tabuleiro fixo):
-    // barra de baixo = brancas, barra de cima = pretas
     const minhaCor = motorJogo.minhaCor || 'w';
-    const meuNome = motorJogo.nome || t('voce');
     const nomeAdversario = motorJogo.adversario?.nome || t('adversario');
-    // Quem tem brancas fica embaixo; quem tem pretas fica em cima
-    const barraBaixo = minhaCor === 'w'
-      ? `${meuNome} (${rotuloBrancas})`
-      : `${nomeAdversario} (${rotuloBrancas})`;
-    const barraCima = minhaCor === 'b'
-      ? `${meuNome} (${rotuloPretas})`
-      : `${nomeAdversario} (${rotuloPretas})`;
-    layout.setPlayerNames(barraBaixo, barraCima);
+    nomePorCor = {
+      [minhaCor]: motorJogo.nome || t('voce'),
+      [minhaCor === 'w' ? 'b' : 'w']: nomeAdversario
+    };
+  }
+
+  if (nomePorCor) {
+    layout.setPlayerNames(
+      `${nomePorCor[corBaixo]} (${emCor(corBaixo)})`,
+      `${nomePorCor[corCima]} (${emCor(corCima)})`
+    );
   }
   aplicarCoresTurno();
 }
 
-// Aplica a cor de destaque de cada jogador nas barras, conforme o modo:
+// Classe de cor de cada jogador nas barras, por cor de peça:
 //   • solo:    você = verde, IA = azul
 //   • remoto:  você = verde, adversário = vermelho
-//   • local:   1º jogador = verde, 2º jogador = amarelo
-// As barras ficam organizadas por cor (embaixo = brancas, em cima = pretas),
-// então a cor de cada jogador é associada à sua posição no tabuleiro fixo.
+//   • local:   brancas = verde, pretas = amarelo
+// O tabuleiro pode estar invertido, então a classe é escolhida pela cor —
+// não pela posição fixa "embaixo = eu".
+function classeJogadorDaCor(cor) {
+  if (modoAtual === 'solo' && motorJogo) {
+    return cor === (motorJogo.corHumano || 'w') ? 'turn-voce' : 'turn-ia';
+  }
+  if (modoAtual === 'remoto' && motorJogo) {
+    return cor === (motorJogo.minhaCor || 'w') ? 'turn-voce' : 'turn-adv';
+  }
+  return cor === 'w' ? 'turn-voce' : 'turn-p2';
+}
+
 function aplicarCoresTurno() {
   const my = $('my-bar');
   const opp = $('opp-bar');
@@ -1361,19 +1428,10 @@ function aplicarCoresTurno() {
   limpar(banner);
   if (!motorJogo) return;
 
-  if (modoAtual === 'solo') {
-    // my-bar (embaixo) = brancas; opp-bar (em cima) = pretas
-    const humanoBrancas = motorJogo.corHumano === 'w';
-    my?.classList.add(humanoBrancas ? 'turn-voce' : 'turn-ia');
-    opp?.classList.add(humanoBrancas ? 'turn-ia' : 'turn-voce');
-  } else if (modoAtual === 'remoto') {
-    const euBrancas = (motorJogo.minhaCor || 'w') === 'w';
-    my?.classList.add(euBrancas ? 'turn-voce' : 'turn-adv');
-    opp?.classList.add(euBrancas ? 'turn-adv' : 'turn-voce');
-  } else if (modoAtual === 'local') {
-    my?.classList.add('turn-voce'); // 1º jogador (brancas) — verde
-    opp?.classList.add('turn-p2'); // 2º jogador (pretas) — amarelo
-  }
+  const corBaixo = tabuleiro?.orientacao || 'w';
+  const corCima = corBaixo === 'w' ? 'b' : 'w';
+  my?.classList.add(classeJogadorDaCor(corBaixo));
+  opp?.classList.add(classeJogadorDaCor(corCima));
 
   // Cor do banner segue a barra do jogador que é a vez (a que está ativa).
   const barraAtiva = [my, opp].find((el) => el?.classList.contains('is-active'));
@@ -1512,11 +1570,13 @@ function limparMotores() {
   fimDeJogoNotificado = false;
   textoFimDeJogo = '';
   assinaturaParticipantes = '';
+  orientacaoManual = null;
 
   if (tabuleiro) {
     tabuleiro.engine = new ChessEngine();
     tabuleiro.ultimoLance = null;
     tabuleiro.setFimDeJogo(false, false);
+    tabuleiro.setOrientacao?.('w');
     tabuleiro.renderizar();
   }
 

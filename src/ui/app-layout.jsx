@@ -260,7 +260,12 @@ export class AppLayout {
             <span data-i18n="back">Voltar</span>
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
-          <div class="view-bar-actions"></div>
+          <div class="view-bar-actions">
+            <button type="button" class="btn btn-ghost" id="btn-flip-board" data-i18n-title="inverterVisao" data-i18n-aria="inverterVisao">
+              ${icon('flip')}
+              <span data-i18n="inverterVisaoCurto">Inverter</span>
+            </button>
+          </div>
         </div>
 
         <div class="game-layout">
