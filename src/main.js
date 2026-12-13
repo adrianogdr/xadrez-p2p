@@ -43,6 +43,7 @@ let moduloBoard3D = null;
 let sorteioInicioFeito = false; // controla o sorteio de quem começa (1x por partida)
 let ultimoToastTurno = null; // turno do último aviso passageiro no tabuleiro
 let timerToastTurno = null; // timer do aviso passageiro
+let timerFimToast = null; // timer do card central de fim de jogo
 let assinaturaParticipantes = ''; // nomes dos jogadores da sala (para log)
 let textoFimDeJogo = ''; // motivo detalhado exibido no card de fim de jogo
 // Orientação visual do tabuleiro: 'w' = brancas embaixo, 'b' = pretas embaixo.
@@ -422,9 +423,8 @@ function prepararTabuleiro(orientacao = corDaMinhaVisao()) {
   clearTimeout(timerToastTurno);
   const toast = $('turn-toast');
   toast?.classList.remove('is-visible');
-  const btnRestart = $('btn-restart');
-  if (btnRestart) btnRestart.hidden = true;
-  $('turn-banner')?.classList.remove('is-fim'); // card de fim volta a ficar oculto
+  esconderFimDeJogo();
+  esconderBotaoReiniciar();
   // Zoom só faz sentido no tabuleiro 3D.
   atualizarBotoesZoom();
 }
@@ -1157,14 +1157,47 @@ function exibirFimDeJogo(info) {
     ? 'warning'
     : (modoAtual === 'local' || ganhou ? 'success' : 'error');
 
-  layout.toast(mensagem, tipo);
-  // Mostra o card de fim de jogo (com o botão "Jogar novamente") e o texto.
-  $('turn-banner')?.classList.add('is-fim');
+  // Mostra o resultado no CENTRO do tabuleiro por ~5s (fora do fluxo do
+  // layout, sem redimensionar o tabuleiro) e deixa o botão no topo.
+  mostrarFimDeJogo(mensagem, tipo);
   layout.setStatus(mensagem);
   sons.tocar('gameEnd');
-  // Oferece jogar novamente (solo/local). No remoto usa o fluxo de revanche.
+  // Botão no topo, ao lado do nome do modo: solo/local → "Jogar novamente";
+  // online → "Revanche" (pedido ao adversário).
   const btnRestart = $('btn-restart');
-  if (btnRestart) btnRestart.hidden = modoAtual === 'remoto';
+  if (btnRestart) {
+    const rotulo = $('btn-restart-label');
+    if (rotulo) rotulo.textContent = modoAtual === 'remoto' ? t('revanche') : t('jogarNovamente');
+    btnRestart.hidden = false;
+  }
+}
+
+// Card central de fim de jogo (some sozinho depois de 5s).
+function mostrarFimDeJogo(mensagem, tipo) {
+  const caixa = $('fim-toast');
+  const texto = $('fim-toast-text');
+  if (!caixa || !texto) return;
+  texto.textContent = mensagem;
+  caixa.classList.remove('is-sucesso', 'is-erro', 'is-aviso');
+  caixa.classList.add(tipo === 'success' ? 'is-sucesso' : tipo === 'error' ? 'is-erro' : 'is-aviso');
+  caixa.classList.add('is-visible');
+  caixa.setAttribute('aria-hidden', 'false');
+  clearTimeout(timerFimToast);
+  timerFimToast = setTimeout(esconderFimDeJogo, 5000);
+}
+
+function esconderFimDeJogo() {
+  clearTimeout(timerFimToast);
+  timerFimToast = null;
+  const caixa = $('fim-toast');
+  if (!caixa) return;
+  caixa.classList.remove('is-visible');
+  caixa.setAttribute('aria-hidden', 'true');
+}
+
+function esconderBotaoReiniciar() {
+  const btn = $('btn-restart');
+  if (btn) btn.hidden = true;
 }
 
 /**
@@ -1175,13 +1208,12 @@ function desfazerJogada() {
   if (modoAtual !== 'solo' || !motorJogo?.desfazerLanceHumano) return;
 
   // Se o jogo tinha acabado (xeque-mate etc.), o desfazer reabre a partida:
-  // some o card de fim e o botão "Jogar novamente".
+  // some o card central de resultado e o botão do topo.
   if (fimDeJogoNotificado) {
     fimDeJogoNotificado = false;
     textoFimDeJogo = '';
-    $('turn-banner')?.classList.remove('is-fim');
-    const btnRestart = $('btn-restart');
-    if (btnRestart) btnRestart.hidden = true;
+    esconderFimDeJogo();
+    esconderBotaoReiniciar();
     layout.setStatus('');
     ultimoToastTurno = null; // o aviso de "sua vez" pode aparecer de novo
   }
@@ -1252,10 +1284,9 @@ function atualizarStatus(estado = null) {
   const fim = Boolean(engine.fimDeJogo);
   const textoBase = fim ? t('fimDeJogo') : texto;
 
-  // O card fixo abaixo do tabuleiro só aparece no FIM de jogo (com o botão
-  // "Jogar novamente"). Durante a partida, a vez é indicada apenas pelo aviso
-  // passageiro no centro do tabuleiro e pelo destaque colorido das barras.
-  $('turn-banner')?.classList.toggle('is-fim', fim);
+  // O resultado final agora aparece no card central por ~5s e o botão de
+  // reiniciar fica no topo; o antigo card fixo abaixo do tabuleiro saiu do
+  // fluxo do layout (era o que redimensionava o tabuleiro).
   if (fim) layout.setStatus(textoFimDeJogo || t('fimDeJogo'));
   else layout.setStatus('');
 
@@ -1555,6 +1586,13 @@ function atualizarTextosDinamicos() {
   atualizarEloHint();
   renderizarRegistro();
   if (rotuloModoKey) layout?.setGameModeLabel(t(rotuloModoKey));
+  // O botão do topo muda de nome conforme o modo (revanche no online).
+  const botaoReiniciar = $('btn-restart');
+  const rotuloReiniciar = $('btn-restart-label');
+  if (botaoReiniciar && !botaoReiniciar.hidden && rotuloReiniciar) {
+    rotuloReiniciar.textContent =
+      modoAtual === 'remoto' ? t('revanche') : t('jogarNovamente');
+  }
   if (motorJogo) {
     atualizarStatus(motorJogo.engine.serializar());
     atualizarJogadores();
@@ -1633,6 +1671,9 @@ function limparMotores() {
 
   const ia = $('ia-panel');
   if (ia) ia.hidden = true;
+
+  esconderFimDeJogo();
+  esconderBotaoReiniciar();
 
   const rotulo = t('capturadasLabel');
   const minhaEl = $('my-captured');

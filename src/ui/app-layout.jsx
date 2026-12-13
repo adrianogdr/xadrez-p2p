@@ -261,9 +261,8 @@ export class AppLayout {
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
           <div class="view-bar-actions">
-            <button type="button" class="btn btn-ghost" id="btn-flip-board" data-i18n-title="inverterVisao" data-i18n-aria="inverterVisao">
-              ${icon('flip')}
-              <span data-i18n="inverterVisaoCurto">Inverter</span>
+            <button type="button" class="btn btn-primary" id="btn-restart" hidden>
+              <span id="btn-restart-label" data-i18n="jogarNovamente">Jogar novamente</span>
             </button>
           </div>
         </div>
@@ -287,11 +286,15 @@ export class AppLayout {
               <div class="turn-toast" id="turn-toast" aria-hidden="true">
                 <span class="turn-toast-pill" id="turn-toast-text"></span>
               </div>
+              <!-- Resultado final: aparece no centro do tabuleiro por ~5s,
+                   sem empurrar as barras nem redimensionar o tabuleiro. -->
+              <div class="fim-toast" id="fim-toast" aria-live="assertive" aria-hidden="true">
+                <div class="fim-toast-pill" id="fim-toast-text"></div>
+              </div>
             </div>
 
             <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
               <div class="turn-banner-text"><span id="turn-text"></span></div>
-              <button type="button" class="btn btn-primary btn-restart" id="btn-restart" data-i18n="jogarNovamente" hidden>Jogar novamente</button>
             </div>
 
             <div class="player-bar is-active" id="my-bar">
@@ -319,6 +322,10 @@ export class AppLayout {
               <div class="panel-head">
                 <span class="panel-title" data-i18n="historyTitle">Lances</span>
                 <span class="panel-head-right">
+                  <button type="button" class="panel-action" id="btn-flip-board" data-i18n-title="inverterVisao" data-i18n-aria="inverterVisao">
+                    ${icon('flip')}
+                    <span data-i18n="inverterVisaoCurto">Inverter</span>
+                  </button>
                   <span class="panel-meta" id="latency">Ping · — ms</span>
                   <button type="button" class="panel-toggle" aria-expanded="true" aria-label="Minimizar/expandir" data-i18n-aria="minimizar">
                     ${icon('expand_less')}
