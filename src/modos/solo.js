@@ -17,9 +17,16 @@ import { NIVEIS_IA } from '../config.js'
 // Ajuste fino: 1500 ainda é rápido de ler, 3000 é o que está no ar.
 const ESPERA_IA_MS = 3000
 
+// Posição inicial com as pretas a mover — usada quando o sorteio define que
+// as pretas começam (o app já faz o mesmo no modo online).
+const FEN_INICIAL_PRETO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1'
+
 export class ModoSolo {
   constructor(opcoes) {
-    this.engine = new ChessEngine()
+    this.comeca = opcoes.comeca === 'b' ? 'b' : 'w'
+    this.engine = this.comeca === 'b'
+      ? new ChessEngine(FEN_INICIAL_PRETO)
+      : new ChessEngine()
     this.nivelIA = opcoes.nivel || 10
     this.corHumano = opcoes.corHumano || 'w' // 'w' | 'b'
     this.corIA = this.corHumano === 'w' ? 'b' : 'w'
@@ -28,6 +35,8 @@ export class ModoSolo {
     this.callbacks = {}
     this._nivelAplicado = null
     this._aoPronto = null
+    this._pronto = false
+    this._primeiroLancePendente = false
     // Geração da partida: sobe a cada desfazer. O Stockfish roda num worker e
     // um "bestmove" pedido antes do desfazer ainda pode chegar depois; se for
     // aplicado numa posição que já não existe, o tabuleiro quebra. Comparando
@@ -77,10 +86,28 @@ export class ModoSolo {
       this.worker.postMessage('isready')
     })
 
-    // Se a IA joga de brancas, ela abre a partida
-    if (this.corIA === 'w') {
-      setTimeout(() => this._lanceIA(), 450)
+    // A IA só abre a partida depois que o sorteio de quem começa termina
+    // (o main chama pedirPrimeiroLance após esconder o overlay).
+    this._pronto = true
+    this._tentarPrimeiroLance()
+  }
+
+  // Chamado pelo main quando o overlay do sorteio sai da tela. Se a vez é da
+  // IA (porque o sorteio deu a cor dela), ela faz o primeiro lance; se for do
+  // humano, nada acontece e ele começa normalmente.
+  pedirPrimeiroLance() {
+    this._primeiroLancePendente = true
+    this._tentarPrimeiroLance()
+  }
+
+  _tentarPrimeiroLance() {
+    if (!this._pronto || !this._primeiroLancePendente) return
+    if (this.comeca !== this.corIA || this.engine.fimDeJogo) {
+      this._primeiroLancePendente = false
+      return
     }
+    this._primeiroLancePendente = false
+    setTimeout(() => this._lanceIA(), 450)
   }
 
   _enviar(comando) {
@@ -223,9 +250,9 @@ export class ModoSolo {
   desfazerLanceHumano() {
     if (!this.engine) return false
 
-    // Nada feito ainda (ou só a abertura da CPU quando você é de pretas):
+    // Nada feito ainda, ou só a abertura da IA (sorteio de quem começa):
     // não existe lance seu para voltar.
-    if (this.engine.historico.length === 0) return false
+    if (!this._temLanceHumano()) return false
 
     const minhaVez = this.engine.turno === this.corHumano
     const voltar = minhaVez ? 2 : 1
@@ -247,9 +274,15 @@ export class ModoSolo {
 
   /** Dá para desfazer agora? (usado pelo botão) */
   get podeDesfazer() {
-    if (!this.engine || this.engine.historico.length === 0) return false
+    if (!this.engine || !this._temLanceHumano()) return false
     const minhaVez = this.engine.turno === this.corHumano
     return this.engine.historico.length >= (minhaVez ? 2 : 1)
+  }
+
+  _temLanceHumano() {
+    return Boolean(
+      this.engine?.historico?.some((lance) => lance.color === this.corHumano)
+    )
   }
 
   _verificarFimDeJogo() {
@@ -279,13 +312,14 @@ export class ModoSolo {
       this.corHumano = corHumano
       this.corIA = this.corHumano === 'w' ? 'b' : 'w'
     }
-    this.engine = new ChessEngine()
+    this.engine = this.comeca === 'b'
+      ? new ChessEngine(FEN_INICIAL_PRETO)
+      : new ChessEngine()
     this.iaPensando = false
+    this._primeiroLancePendente = this.comeca === this.corIA
     this.callbacks.onNovaPartida?.(this.engine.serializar())
 
-    if (this.corIA === 'w') {
-      setTimeout(() => this._lanceIA(), 450)
-    }
+    this._tentarPrimeiroLance()
   }
 
   destruir() {

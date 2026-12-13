@@ -1209,14 +1209,14 @@ export class AppLayout {
     if (overlay) overlay.hidden = false;
   }
 
-  revelarSorteio(cor) {
+  revelarSorteio(cor, texto = '') {
     const dado = this.container.querySelector('#sorteio-dice');
     const titulo = this.container.querySelector('#sorteio-title');
     const resultado = this.container.querySelector('#sorteio-result');
     if (dado) dado.classList.remove('girando');
     if (titulo && cor) titulo.textContent = t('quemComeca');
     if (resultado && cor) {
-      resultado.textContent = cor === 'w' ? t('comecaBrancas') : t('comecaPretas');
+      resultado.textContent = texto || (cor === 'w' ? t('comecaBrancas') : t('comecaPretas'));
       resultado.hidden = false;
     }
   }

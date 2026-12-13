@@ -598,7 +598,12 @@ async function iniciarSolo() {
   rotuloModoKey = 'soloTitle';
   orientacaoManual = null; // nova partida: volta à visão automática (sua cor embaixo)
 
-  motorJogo = new ModoSolo({ nivel, corHumano });
+  // Sorteio de quem começa, independente da cor escolhida. Sem isso as
+  // brancas (e portanto a IA, quando você joga de pretas) abriam sempre.
+  const comeca = Math.random() < 0.5 ? 'w' : 'b';
+
+  motorJogo = new ModoSolo({ nivel, corHumano, comeca });
+  const motor = motorJogo;
   ligarMotorJogo();
   configurarPainelLateral();
   layout.setGameModeLabel(t(rotuloModoKey));
@@ -609,9 +614,31 @@ async function iniciarSolo() {
   atualizarStatus(motorJogo.engine.serializar());
   atualizarJogadores();
 
+  // Anuncia o sorteio e só libera o primeiro lance da IA depois que o card sai
+  // da tela (se o sorteio deu a vez para você, nada acontece).
+  layout.mostrarSorteio();
+  const timerSorteio = setTimeout(() => {
+    if (motorJogo !== motor) return;
+    layout.revelarSorteio(
+      comeca,
+      t(comeca === corHumano ? 'voceComeca' : 'iaComeca')
+    );
+    registrarLog(
+      'sistema',
+      `Sorteio de início: ${comeca === 'w' ? 'brancas' : 'pretas'} começam (${comeca === corHumano ? 'você' : 'CPU'}).`
+    );
+    setTimeout(() => {
+      if (motorJogo !== motor) return;
+      layout.ocultarSorteio();
+      motor.pedirPrimeiroLance();
+    }, 1600);
+  }, 2000);
+
   try {
     await motorJogo.iniciar();
   } catch (erro) {
+    clearTimeout(timerSorteio);
+    layout.ocultarSorteio();
     console.error('Falha ao iniciar o Stockfish:', erro);
     layout.toast(t('erroGenerico', { msg: erro.message }), 'error');
     encerrarPartidaAtual();
