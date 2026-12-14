@@ -43,7 +43,7 @@ let moduloBoard3D = null;
 let sorteioInicioFeito = false; // controla o sorteio de quem começa (1x por partida)
 let ultimoToastTurno = null; // turno do último aviso passageiro no tabuleiro
 let timerToastTurno = null; // timer do aviso passageiro
-let timerFimToast = null; // timer do card central de fim de jogo
+let timerFimBanner = null; // timer do card de fim de jogo (some depois de ~5s)
 let assinaturaParticipantes = ''; // nomes dos jogadores da sala (para log)
 let textoFimDeJogo = ''; // motivo detalhado exibido no card de fim de jogo
 // Orientação visual do tabuleiro: 'w' = brancas embaixo, 'b' = pretas embaixo.
@@ -423,8 +423,9 @@ function prepararTabuleiro(orientacao = corDaMinhaVisao()) {
   clearTimeout(timerToastTurno);
   const toast = $('turn-toast');
   toast?.classList.remove('is-visible');
-  esconderFimDeJogo();
-  esconderBotaoReiniciar();
+  const btnRestart = $('btn-restart');
+  if (btnRestart) btnRestart.hidden = true;
+  esconderFimDeJogo(); // card de fim volta a ficar oculto
   // Zoom só faz sentido no tabuleiro 3D.
   atualizarBotoesZoom();
 }
@@ -1152,52 +1153,26 @@ function exibirFimDeJogo(info) {
   else if (motivo === 'empate por 50 lances') mensagem = t('empateCinquentaLances');
   else if (motivo === 'empate por material insuficiente') mensagem = t('empateMaterial');
   textoFimDeJogo = mensagem;
-  const ganhou = String(info.vencedor || '').toLowerCase().startsWith('voc');
-  const tipo = empate
-    ? 'warning'
-    : (modoAtual === 'local' || ganhou ? 'success' : 'error');
-
-  // Mostra o resultado no CENTRO do tabuleiro por ~5s (fora do fluxo do
-  // layout, sem redimensionar o tabuleiro) e deixa o botão no topo.
-  mostrarFimDeJogo(mensagem, tipo);
+  // O resultado aparece central no tabuleiro por ~5s e depois sai sozinho
+  // (sem redimensionar a área do jogo). O "Jogar novamente" fica na barra do
+  // topo, ao lado do nome do modo, e continua disponível.
+  clearTimeout(timerFimBanner);
+  $('turn-banner')?.classList.add('is-fim');
+  timerFimBanner = setTimeout(() => {
+    $('turn-banner')?.classList.remove('is-fim');
+  }, 5000);
   layout.setStatus(mensagem);
   sons.tocar('gameEnd');
-  // Botão no topo, ao lado do nome do modo: solo/local → "Jogar novamente";
-  // online → "Revanche" (pedido ao adversário).
+  // Oferece jogar novamente (solo/local). No remoto usa o fluxo de revanche.
   const btnRestart = $('btn-restart');
-  if (btnRestart) {
-    const rotulo = $('btn-restart-label');
-    if (rotulo) rotulo.textContent = modoAtual === 'remoto' ? t('revanche') : t('jogarNovamente');
-    btnRestart.hidden = false;
-  }
+  if (btnRestart) btnRestart.hidden = modoAtual === 'remoto';
 }
 
-// Card central de fim de jogo (some sozinho depois de 5s).
-function mostrarFimDeJogo(mensagem, tipo) {
-  const caixa = $('fim-toast');
-  const texto = $('fim-toast-text');
-  if (!caixa || !texto) return;
-  texto.textContent = mensagem;
-  caixa.classList.remove('is-sucesso', 'is-erro', 'is-aviso');
-  caixa.classList.add(tipo === 'success' ? 'is-sucesso' : tipo === 'error' ? 'is-erro' : 'is-aviso');
-  caixa.classList.add('is-visible');
-  caixa.setAttribute('aria-hidden', 'false');
-  clearTimeout(timerFimToast);
-  timerFimToast = setTimeout(esconderFimDeJogo, 5000);
-}
-
+// Esconde o card de fim de jogo e para o timer que o remove.
 function esconderFimDeJogo() {
-  clearTimeout(timerFimToast);
-  timerFimToast = null;
-  const caixa = $('fim-toast');
-  if (!caixa) return;
-  caixa.classList.remove('is-visible');
-  caixa.setAttribute('aria-hidden', 'true');
-}
-
-function esconderBotaoReiniciar() {
-  const btn = $('btn-restart');
-  if (btn) btn.hidden = true;
+  clearTimeout(timerFimBanner);
+  timerFimBanner = null;
+  $('turn-banner')?.classList.remove('is-fim');
 }
 
 /**
@@ -1208,12 +1183,13 @@ function desfazerJogada() {
   if (modoAtual !== 'solo' || !motorJogo?.desfazerLanceHumano) return;
 
   // Se o jogo tinha acabado (xeque-mate etc.), o desfazer reabre a partida:
-  // some o card central de resultado e o botão do topo.
+  // some o card de fim e o botão "Jogar novamente".
   if (fimDeJogoNotificado) {
     fimDeJogoNotificado = false;
     textoFimDeJogo = '';
     esconderFimDeJogo();
-    esconderBotaoReiniciar();
+    const btnRestart = $('btn-restart');
+    if (btnRestart) btnRestart.hidden = true;
     layout.setStatus('');
     ultimoToastTurno = null; // o aviso de "sua vez" pode aparecer de novo
   }
@@ -1284,9 +1260,9 @@ function atualizarStatus(estado = null) {
   const fim = Boolean(engine.fimDeJogo);
   const textoBase = fim ? t('fimDeJogo') : texto;
 
-  // O resultado final agora aparece no card central por ~5s e o botão de
-  // reiniciar fica no topo; o antigo card fixo abaixo do tabuleiro saiu do
-  // fluxo do layout (era o que redimensionava o tabuleiro).
+  // O card de fim de jogo é central e temporário: quem o mostra (e o esconde
+  // depois de ~5s) é o exibirFimDeJogo. Aqui só escrevemos o texto do status
+  // para o caso de um estado de fim chegar por sincronização (modo online).
   if (fim) layout.setStatus(textoFimDeJogo || t('fimDeJogo'));
   else layout.setStatus('');
 
@@ -1586,13 +1562,6 @@ function atualizarTextosDinamicos() {
   atualizarEloHint();
   renderizarRegistro();
   if (rotuloModoKey) layout?.setGameModeLabel(t(rotuloModoKey));
-  // O botão do topo muda de nome conforme o modo (revanche no online).
-  const botaoReiniciar = $('btn-restart');
-  const rotuloReiniciar = $('btn-restart-label');
-  if (botaoReiniciar && !botaoReiniciar.hidden && rotuloReiniciar) {
-    rotuloReiniciar.textContent =
-      modoAtual === 'remoto' ? t('revanche') : t('jogarNovamente');
-  }
   if (motorJogo) {
     atualizarStatus(motorJogo.engine.serializar());
     atualizarJogadores();
@@ -1672,8 +1641,9 @@ function limparMotores() {
   const ia = $('ia-panel');
   if (ia) ia.hidden = true;
 
+  const btnRestartLimpo = $('btn-restart');
+  if (btnRestartLimpo) btnRestartLimpo.hidden = true;
   esconderFimDeJogo();
-  esconderBotaoReiniciar();
 
   const rotulo = t('capturadasLabel');
   const minhaEl = $('my-captured');

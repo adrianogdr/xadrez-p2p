@@ -260,11 +260,9 @@ export class AppLayout {
             <span data-i18n="back">Voltar</span>
           </button>
           <span class="view-bar-title" id="game-mode-label" data-i18n="gameTitle">Partida</span>
-          <div class="view-bar-actions">
-            <button type="button" class="btn btn-primary" id="btn-restart" hidden>
-              <span id="btn-restart-label" data-i18n="jogarNovamente">Jogar novamente</span>
-            </button>
-          </div>
+          <!-- "Jogar novamente" fica ao lado do nome do modo, visível em todos
+               os modos durante o fim de jogo (no online é o fluxo de revanche). -->
+          <button type="button" class="btn btn-primary btn-restart" id="btn-restart" data-i18n="jogarNovamente" hidden>Jogar novamente</button>
         </div>
 
         <div class="game-layout">
@@ -286,15 +284,11 @@ export class AppLayout {
               <div class="turn-toast" id="turn-toast" aria-hidden="true">
                 <span class="turn-toast-pill" id="turn-toast-text"></span>
               </div>
-              <!-- Resultado final: aparece no centro do tabuleiro por ~5s,
-                   sem empurrar as barras nem redimensionar o tabuleiro. -->
-              <div class="fim-toast" id="fim-toast" aria-live="assertive" aria-hidden="true">
-                <div class="fim-toast-pill" id="fim-toast-text"></div>
+              <!-- Resultado do fim de jogo: sobreposto ao tabuleiro (não muda o
+                   tamanho da área do jogo) e sai sozinho depois de ~5s. -->
+              <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
+                <div class="turn-banner-text"><span id="turn-text"></span></div>
               </div>
-            </div>
-
-            <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
-              <div class="turn-banner-text"><span id="turn-text"></span></div>
             </div>
 
             <div class="player-bar is-active" id="my-bar">
@@ -322,7 +316,7 @@ export class AppLayout {
               <div class="panel-head">
                 <span class="panel-title" data-i18n="historyTitle">Lances</span>
                 <span class="panel-head-right">
-                  <button type="button" class="panel-action" id="btn-flip-board" data-i18n-title="inverterVisao" data-i18n-aria="inverterVisao">
+                  <button type="button" class="btn btn-ghost panel-flip" id="btn-flip-board" data-i18n-title="inverterVisao" data-i18n-aria="inverterVisao">
                     ${icon('flip')}
                     <span data-i18n="inverterVisaoCurto">Inverter</span>
                   </button>
